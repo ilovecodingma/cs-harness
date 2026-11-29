@@ -4,6 +4,7 @@ Studio 의 '실제 구현 화면', 흐름도 강조, 파라미터, 로그가 모
 
   python harness/run.py start workspace/app.py [인자…]   서버형 프로그램 시작(이미 떠 있으면 끄고 다시)
   python harness/run.py once  workspace/tool.py [인자…]  한 번 실행하고 끝나는 프로그램(출력·종료 코드 그대로)
+  python harness/run.py web   workspace[/폴더]             브라우저 프로그램(HTML·CSS·JS)을 내보내기 + 브라우저 안 계측
   python harness/run.py stop                             끄기
   python harness/run.py status
 """
@@ -91,6 +92,32 @@ def start(args):
     return 0
 
 
+def web(args):
+    d = (ROOT / args[0]).resolve() if args else WS
+    if d != WS and WS not in d.parents:
+        sys.exit(f"workspace 안의 폴더만 내보냅니다: {d}")
+    if not d.is_dir():
+        sys.exit(f"폴더가 없습니다: {d}")
+    stop(quiet=True)
+    if URLF.exists():
+        URLF.unlink()
+    log = open(RUN / "app.log", "w", encoding="utf-8")
+    flags = (0x08000000 | 0x00000200) if os.name == "nt" else 0
+    p = subprocess.Popen([sys.executable, "-X", "utf8", str(ROOT / "harness" / "webserve.py"), str(d)], cwd=ROOT,
+                         env={**os.environ, "PYTHONUNBUFFERED": "1"}, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
+    PIDF.write_text(json.dumps({"pid": p.pid, "script": "(web) " + (d.relative_to(WS).as_posix() if d != WS else "."), "started": time.time()}), encoding="utf-8")
+    for _ in range(100):
+        if URLF.exists():
+            print(f"브라우저 프로그램 시작 (pid {p.pid})  주소 {URLF.read_text().strip()}  — Studio '실제 서비스' 화면에 열립니다.")
+            return 0
+        if p.poll() is not None:
+            print(open(RUN / "app.log", encoding="utf-8", errors="replace").read()[-2000:])
+            PIDF.unlink()
+            return 1
+        time.sleep(0.1)
+    return 1
+
+
 def once(args):
     s = ws_script(args[0])
     r = subprocess.run([sys.executable, "-X", "utf8", str(TRACE), str(s)] + args[1:], cwd=s.parent,
@@ -106,6 +133,8 @@ def main():
     cmd = a.pop(0)
     if cmd == "start" and a:
         sys.exit(start(a))
+    if cmd == "web":
+        sys.exit(web(a))
     if cmd == "once" and a:
         sys.exit(once(a))
     if cmd == "stop":

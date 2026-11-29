@@ -132,10 +132,11 @@ def pre(p):
         else:
             eds = inp.get("edits") or [inp]
             added = sum(code_lines(e.get("new_string", "")) - code_lines(e.get("old_string", "")) for e in eds)
-        if added > MAX_BLOCK:
+        limit = MAX_BLOCK * 3 if str(target_path(inp)).endswith(".css") else MAX_BLOCK   # 단순한 스타일 코드는 크게, 빠르게
+        if added > limit:
             call("/event", {"type": "BLOCKED", "status": "error",
-                            "data": {"tool": tool, "why": f"한 번에 코드 {added}줄 — 블록 하나({MAX_BLOCK}줄 이하)씩 써야 함"}})
-            deny(f"한 번에 새 코드 {added}줄을 쓰려 했습니다. 이 하네스는 블록 하나({MAX_BLOCK}줄 이하)씩 쓰고, "
+                            "data": {"tool": tool, "why": f"한 번에 코드 {added}줄 — 블록 하나({limit}줄 이하)씩 써야 함"}})
+            deny(f"한 번에 새 코드 {added}줄을 쓰려 했습니다. 이 하네스는 블록 하나({limit}줄 이하, CSS 는 {MAX_BLOCK * 3}줄)씩 쓰고, "
                  "쓰기 전에 say.py 로 그 블록이 왜 필요한지 설명합니다. 첫 블록을 Write 로, 다음 블록부터는 Edit 로 덧붙이세요.")
     # 일시정지면 풀릴 때까지 새 작업을 시작하지 않는다
     waited = 0.0

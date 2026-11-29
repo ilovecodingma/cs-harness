@@ -78,8 +78,31 @@ python harness/run.py once  workspace/<파일>.py   # 한 번 돌고 끝나는 �
 python harness/run.py stop
 ```
 
-- 계측이 되는 범위(현재): 표준 라이브러리 `http.server` 기반 HTTP, workspace 안 파이썬 함수 호출, `sqlite3`, workspace 안 파일 열기, 표준 출력. 다른 프레임워크·언어를 쓰려면 계측이 되는지 먼저 확인하고, 안 되면 그 사실을 말한다.
+- 파이썬 서버 계측 범위(현재): 표준 라이브러리 `http.server` 기반 HTTP, workspace 안 파이썬 함수 호출, `sqlite3`, workspace 안 파일 열기, 표준 출력. 다른 프레임워크·언어를 쓰려면 계측이 되는지 먼저 확인하고, 안 되면 그 사실을 말한다.
 - 기능이 동작하는지는 실제 요청을 보내 확인한다(예: 구현 화면에서 직접 입력하거나 `python -c` 로 HTTP 요청). 확인한 실제 응답을 근거로 `ctx.py verify` 한다.
+
+### 브라우저 프로그램 (HTML·CSS·JavaScript 만으로 만드는 화면)
+서버 없이 브라우저에서 도는 프로그램은 이렇게 띄운다. Studio 의 '실제 서비스' 화면에 열리고, 브라우저 안에서 일어난 일이 실제 값으로 Studio 에 나온다.
+
+```
+python harness/run.py web workspace            # workspace 의 index.html 을 내보냄(코드를 고치면 Studio 화면이 자동으로 새로 열림)
+python harness/poke.py click "<선택자 또는 화면 글자>"   # 실제로 눌러 보기 → 이벤트·함수·상태·화면 변화가 그대로 출력되고 Studio 에 흐름으로 재생됨
+python harness/poke.py type "<선택자>" "<값>"
+python harness/poke.py read ["<선택자>"]          # 화면 글자, 상태 변수, 영상 재생 상태
+python harness/poke.py js "<식>" [--wait 초]      # 시험용 직접 실행(예: 영상 끝 근처로 이동). Studio 에 'Claude 가 직접 실행' 으로 남는다
+```
+
+- 계측 범위: 클릭·입력·영상 이벤트(timeupdate·ended 등)와 그 처리 함수, `.js` 파일 **맨 바깥에 `function 이름(…)` 으로 선언한 함수**의 호출(인자·반환값), **맨 바깥 `let/const/var` 변수**(상태)의 값 변화, 화면(DOM) 변화(속성·스타일·글자·목록), 타이머, 오류, console. 모듈(`type="module"`)·화살표 함수 상수는 함수 호출이 잡히지 않는다 → 흐름을 보여 줄 함수는 맨 바깥 `function` 선언으로 쓴다.
+- 구조도 종류: `ui`(HTML 화면) · `style`(CSS) · `script`(JavaScript 동작) · `state`(상태 변수) · `media`(영상·그림 파일). 예: `ui→script "이벤트"`, `script→state "값 바꿈"`, `script→ui "화면 바꿈"`, `media→script "재생 시간"`, `style→ui "모양"`.
+- 기능이 동작하는지는 `poke.py` 로 실제로 눌러 확인하고, 그 출력(실제로 일어난 일)을 근거로 verify 한다. 사람이 누른 것과 Claude 가 누른 것은 구분돼 기록된다.
+
+### 기능에 쓰는 기술 (목적 → 기능 → 기술)
+Studio 맨 위는 언제나 **목적 → 그래서 필요한 기능 → 그래서 쓰는 기술** 순서다. 목적이 중심이고, 기술은 기능이 그것을 필요로 하는 순간에만 등장한다.
+```
+python harness/ctx.py concept "이벤트" --means "사용자가 누른 것을 브라우저가 프로그램에 알려 주는 신호" --why "누른 순간을 알아야 그 영상을 틀 수 있어서" [--stage event|function|state|screen]
+```
+- 기능(feature)을 정한 뒤, 그 기능을 만들다 새 기술·개념이 필요해지는 순간에 남긴다. `--means` 는 비개발자가 읽는 쉬운 한 줄, `--why` 는 지금 기능과의 연결.
+- 기술 설명을 먼저 하지 않는다. 화면이 실제로 움직이는 흐름(이벤트 → 함수 → 상태 → 화면)이 그 기술을 보여 준다.
 
 ## 관찰 단위
 관찰 단위는 줄 수가 아니라 **의미 있는 변화**다: 새 함수, 데이터 모델, API 엔드포인트, 서버 실행, 새 저장 방식, 패키지 설치, 모듈 분리, 알고리즘 변경, AI 모델 연결. 한 번의 Write/Edit 는 이런 변화 하나만 담는다. 보일러플레이트는 빠르게, 중요한 구조가 나오면 설명과 시각화를 충분히. (hook 은 한 번에 새 코드 60줄 초과를 보조적으로 막는다.)

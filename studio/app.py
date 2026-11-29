@@ -11,6 +11,8 @@ ROOT = HERE.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
 TITLE = "CS Studio"
 
+# 실제 서비스 화면(iframe)의 영상이 Claude 의 자동 조작(클릭)으로도 재생되게: 브라우저의 자동 재생 제한을 끈다
+os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
 try:
     import webview
 except ImportError:
@@ -76,7 +78,7 @@ def front_watcher(port):
                 d = e.get("data") or {}
                 front = e["type"] in ("PRESENT", "ARCH", "APP_URL", "QUESTION", "ERROR", "STEP_STARTED") or (
                     e["type"] == "HTTP_RESPONSE" and ((d.get("status") or 0) >= 400 or
-                                                   not any(x in (d.get("content_type") or "") for x in ("html", "javascript", "css", "image", "icon"))))
+                                                   not any(x in (d.get("content_type") or "") for x in ("html", "javascript", "css", "image", "icon", "video", "audio", "font"))))
                 if front:
                     ok = bring_to_front()
                     urllib.request.urlopen(urllib.request.Request(

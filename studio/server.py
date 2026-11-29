@@ -28,7 +28,7 @@ def empty_feature_part():
     return {"limits": [], "problems": [], "options": [], "decision": None, "experiments": [], "verify": None}
 
 
-ctx = {"service": "", "goal": None, "feature": None, "success": "", "seq": 0, "history": [], **empty_feature_part()}
+ctx = {"service": "", "concepts": [], "goal": None, "feature": None, "success": "", "seq": 0, "history": [], **empty_feature_part()}
 
 # ---------- 시스템 구조: Claude 가 선언한 구성 요소와 연결. 실행 중 강조는 실제 관측 이벤트로 ----------
 arch = {"nodes": {}, "links": []}
@@ -80,6 +80,11 @@ def ctx_apply(b):
     with lock:
         if k == "service":
             ctx["service"] = text
+        elif k == "concept":             # 배우는 개념: 목적·기능이 바뀌어도 쌓여 간다(배운 순서)
+            cs = [c for c in ctx.setdefault("concepts", []) if c["name"] != text]
+            cs.append({"name": text, "means": b.get("means", ""), "why": b.get("why", ""), "stage": b.get("stage", ""),
+                       "feature": (ctx["feature"] or {}).get("id")})
+            ctx["concepts"] = cs
         elif k == "goal":
             ctx["success"] = ""
             if ctx["goal"]:
@@ -111,7 +116,7 @@ def ctx_apply(b):
         snap = json.loads(json.dumps(ctx))
     if k != "show":
         ctx_save()
-        add_event("CONTEXT", {"kind": k, "text": text, **{x: b[x] for x in ("pro", "con", "why", "exp_kind", "result") if b.get(x)}})
+        add_event("CONTEXT", {"kind": k, "text": text, **{x: b[x] for x in ("pro", "con", "why", "exp_kind", "result", "means", "stage") if b.get(x)}})
     return snap
 
 

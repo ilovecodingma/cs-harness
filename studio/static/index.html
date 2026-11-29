@@ -33,9 +33,20 @@ header .sp{margin-left:auto;display:flex;align-items:center;gap:8px}
 #road span.done{color:var(--ok)}#road span.now{background:var(--acbg);color:var(--ac);font-weight:700}
 #road i{font-style:normal;color:var(--mu);align-self:center}
 #psub .prob{color:var(--wa)}
-#ptitle{font-size:24px;font-weight:800;line-height:1.35;margin:2px 0}
+#chain{display:grid;grid-template-columns:minmax(0,1.35fr) 34px minmax(0,1fr) 34px minmax(0,1fr);align-items:stretch;margin:6px 0 4px}
+#chain .ch{border-radius:14px;padding:10px 16px;background:var(--pn2);border:2px solid var(--line);min-width:0}
+#chain .ch.goal{border-color:var(--ac);background:var(--acbg)}
+#chain .k{font-size:13px;font-weight:700;color:var(--mu)}#chain .goal .k{color:var(--ac)}
+#chain .t{font-size:20px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#chain .goal .t{font-size:25px}
+#chain .m{font-size:14.5px;color:var(--mu);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#chain .arr{display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--mu)}
+#chain .tech.empty .t{font-size:15px;font-weight:500;color:var(--mu)}
+#pstep{display:none}
+.stg.focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acbg);opacity:1}.stg.focus::after{content:"이번 기술";position:absolute;right:8px;top:-11px;background:var(--ac);color:#fff;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px}
+
 #psub{font-size:14.5px;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#ptitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
 #prow{display:flex;align-items:baseline;gap:12px}
 #pverify{font-size:13px;font-weight:700;white-space:nowrap}#pverify.pass{color:var(--ok)}#pverify.fail{color:var(--er)}
 #pmore{margin-left:auto;white-space:nowrap}
@@ -87,6 +98,28 @@ svg text{font-family:system-ui,"Malgun Gothic",sans-serif}
 .edge text{fill:var(--mu);font-size:12.5px}.edge{cursor:pointer}.edge.sel path{stroke:var(--wa);stroke-width:3}
 .chip rect{fill:#1f3a66;stroke:#3b6bb8}.chip text{fill:#cfe0ff;font-size:13px;font-weight:600}
 @media (prefers-color-scheme:light){.chip rect{fill:#dbe8ff;stroke:#7aa2e8}.chip text{fill:#1a3f86}}
+#story li pre.snip{margin:6px 0 2px 32px;padding:6px 10px;border-radius:8px;background:var(--bg);font:13px/1.5 Consolas,"D2Coding",monospace;white-space:pre;overflow:hidden;color:var(--tx)}
+#story li pre.snip .hot{color:var(--ok);font-weight:700}
+#story li.loop{opacity:1;background:var(--acbg);font-size:14.5px}#story li.loop::before{content:'⟳';background:var(--ac);color:#fff}
+#story li .mu{font-size:13px}
+
+/* 브라우저 프로그램: 네 칸 (누른 것 → 함수 → 값 → 화면) */
+#pipe{display:none;flex:1;min-height:0;flex-direction:column;gap:8px;margin-top:12px}
+#prow.empty{display:none}
+#pipe .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stg{position:relative;background:var(--pn2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:150px;transition:border-color .3s,background .3s,opacity .3s;opacity:.55}
+.stg.on{border-color:var(--ok);background:var(--okbg);opacity:1}.stg.done{opacity:1}
+.stg+.stg::before{content:"";position:absolute;left:-12px;top:50%;border:7px solid transparent;border-left-color:var(--mu);margin-top:-7px}
+.stg .no{font-size:14px;font-weight:800;color:var(--ac)}.stg.on .no{color:var(--ok)}
+.stg .h{font-size:15px;color:var(--mu);margin:2px 0 6px}
+.stg .v{font-size:22px;font-weight:800;line-height:1.3;word-break:break-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.stg .v small{display:block;font-size:17px;font-weight:700}
+.stg .c{font-size:14px;color:var(--mu);margin-top:6px;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pcode{flex:1;min-height:0;overflow:hidden;background:var(--bg);border-radius:12px;padding:8px 14px;font:15px/1.45 Consolas,"D2Coding",monospace;white-space:pre;color:var(--tx)}
+#pcode .hot{background:var(--okbg);color:var(--ok);font-weight:700;display:inline-block;width:100%}
+#pcode .cap{font:14px system-ui,"Malgun Gothic";color:var(--mu);margin-bottom:4px;white-space:normal}
+#pcode:empty{display:none}
+body.web #story,body.web #flownote,body.web #pcode{display:none!important}body.web #pipe{display:flex}body.web{--split:52%}
 #flownote{position:absolute;right:4px;bottom:2px;font-size:11.5px;color:var(--mu)}
 /* 코드 · 파라미터 · 오류 (무대용) */
 pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
@@ -148,11 +181,16 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 </header>
 
 <div id="purpose">
-  <div id="svc"><span class="k">만들고 있는 서비스</span><b id="svcname">아직 정해지지 않음</b><span id="svcdesc"></span></div>
+  <div id="svc"><span class="k">만들고 있는 서비스</span><b id="svcname">아직 정해지지 않음</b><span id="svcdesc"></span><span id="pstep"></span><button id="pmore" style="margin-left:auto">자세히 ▾</button></div>
   <div id="road"></div>
-  <div id="pstep">목적이 정해지면 개발을 시작합니다</div>
-  <div id="prow"><div id="ptitle">—</div><span id="pverify"></span><button id="pmore">자세히 ▾</button></div>
-  <div id="psub"></div>
+  <div id="chain">
+    <div class="ch goal"><div class="k">목적</div><div id="cgoal" class="t">목적이 정해지면 개발을 시작합니다</div></div>
+    <div class="arr">→</div>
+    <div class="ch feat"><div class="k">그래서 필요한 기능</div><div id="ptitle" class="t">—</div></div>
+    <div class="arr">→</div>
+    <div class="ch tech"><div class="k">그래서 쓰는 기술</div><div id="lname" class="t">—</div><div id="lmeans" class="m"></div></div>
+  </div>
+  <div id="prow"><div id="psub"></div><span id="pverify"></span></div>
   <div id="pdetail">
     <div><h4>해결할 문제 · 기존 방식의 한계</h4><div id="d-problem" class="mu">—</div></div>
     <div><h4>검토한 기술 · 대안</h4><div id="d-option" class="mu">—</div></div>
@@ -169,7 +207,7 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
     <div id="appph">아직 실행 중인 서비스가 없습니다.<br><span style="font-size:13px">Claude 가 서비스를 띄우면 실제 화면이 여기에 나옵니다.</span></div>
     <div id="appwrap" style="display:none"><iframe id="app" title="실제 서비스 화면"></iframe></div></div>
   <div class="panel" id="pFlow"><div class="ptitle"><b>시스템 동작 흐름</b><span id="flowsub"></span></div>
-    <div id="flowbox"><svg id="svg"></svg><div id="flownote">상자 안의 요청·내용과 움직이는 값 = 실제 관측값</div></div><ol id="story"></ol></div>
+    <div id="flowbox"><svg id="svg"></svg><div id="flownote">상자 안의 요청·내용과 움직이는 값 = 실제 관측값</div></div><ol id="story"></ol><div id="pipe"><div class="row"><div class="stg" id="sg0"><div class="no">① 누른 것 · 알림</div><div class="h">이벤트</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg1"><div class="no">② 실행된 함수</div><div class="h">받은 값(파라미터)</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg2"><div class="no">③ 바뀐 값</div><div class="h">상태 변수</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg3"><div class="no">④ 바뀐 화면</div><div class="h">화면 요소</div><div class="v">—</div><div class="c"></div></div></div><div id="pcode"></div></div></div>
   <div class="panel" id="pCode"><div class="ptitle" id="codeh"><b>코드</b></div><div id="bar"></div><div class="pbody" id="codeb"></div></div>
   <div class="panel" id="pParams"><div class="ptitle"><b>파라미터와 반환값</b><span id="ptrace"></span></div><div class="pbody" id="sparams"></div></div>
   <div class="panel" id="pError"><div class="ptitle"><b style="color:var(--er)">오류</b><span id="errwhere"></span></div><div class="pbody" id="errbox"></div></div>
@@ -204,7 +242,9 @@ const TR={},TRORDER=[];let curTrace=null;
 /* ===== 무대: 상황에 따라 두 칸에 무엇을 둘지 ===== */
 const LAYOUT={service:['pService','pFlow'],arch:['pFlow','pService'],code:['pCode','pFlow'],func:['pParams','pFlow'],data:['pParams','pFlow'],error:['pError','pCode']};
 let view='';
-function show(mode,force){if(!force&&!AUTO)return;const [a,b]=LAYOUT[mode]||LAYOUT.service;if(view===mode)return;view=mode;
+function show(mode,force){if(!force&&!AUTO)return;let [a,b]=LAYOUT[mode]||LAYOUT.service;
+  // 브라우저 프로그램은 화면(iframe)을 옮기면 페이지가 새로 열려 상태가 사라진다 → 실제 서비스는 왼쪽에 고정, 오른쪽만 바꾼다
+  if(WEBAPP){a='pService';b=mode==='code'?'pCode':mode==='error'?'pError':mode==='func'||mode==='data'?'pFlow':'pFlow'}if(view===mode)return;view=mode;
   let flowMoved=false;
   for(const [slot,id] of [['slotA',a],['slotB',b]]){const s=$(slot),p=$(id);if(s.firstElementChild!==p){[...s.children].forEach(c=>$('parking').appendChild(c));s.appendChild(p);p.classList.remove('fade');void p.offsetWidth;p.classList.add('fade');if(id==='pFlow')flowMoved=true}}
   if(flowMoved)requestAnimationFrame(drawFlow)}   // 같은 자리에 그대로 있으면 다시 그리지 않는다(움직이는 값·강조 유지)
@@ -248,10 +288,17 @@ function drawCtx(c,hot){CTX=c||{};
   const hist=(c.history||[]).filter(h=>h.feature);$('road').innerHTML=(hist.length||feat)?[...hist.map(h=>`<span class="${h.verify&&h.verify.result==='pass'?'done':''}" title="${esc(h.feature.text)}">${h.verify&&h.verify.result==='pass'?'✓ ':''}${esc(short(h.feature.text))}</span>`),
     feat?`<span class="${c.verify&&c.verify.result==='pass'?'done':'now'}" title="${esc(feat)}">${c.verify&&c.verify.result==='pass'?'✓ ':'지금 ▸ '}${esc(short(feat))}</span>`:''].filter(Boolean).join('<i>→</i>'):'';
   $('pstep').textContent=feat?`${STEP?STEP+' · ':''}지금 만드는 기능`:(goal?'기능을 정하는 중':'목적이 정해지면 개발을 시작합니다');
-  const title=feat||goal||'—';
-  const sub=(goal?'왜: '+goal:'')+(prob?`<span class="prob">　지금 풀 문제: ${esc(prob)}</span>`:(c.decision?`　· 선택: ${esc(c.decision.text)}`:''));
+  const title=feat||'—';
+  $('cgoal').textContent=goal||'목적이 정해지면 개발을 시작합니다';
   if($('ptitle').textContent!==title){$('ptitle').textContent=title;$('ptitle').classList.remove('fade');void $('ptitle').offsetWidth;$('ptitle').classList.add('fade')}
-  $('psub').innerHTML=goal?esc('왜: '+goal)+sub.slice(('왜: '+goal).length):sub;
+  // 기술은 목적·기능에서 나온다: 지금 기능을 위해 꺼낸 개념(없으면 선택한 기술), 없으면 비워 둔다
+  const fid=c.feature&&c.feature.id,cs=(c.concepts||[]).filter(x=>x.feature===fid),cc=cs[cs.length-1];
+  const tech=cc?cc.name:(c.decision?c.decision.text:'');$('lname').textContent=tech||'필요해지는 순간에 나옵니다';$('lmeans').textContent=cc?[cc.means,cc.why?'왜: '+cc.why:''].filter(Boolean).join(' · '):(c.decision&&c.decision.why||'');
+  document.querySelector('#chain .tech').classList.toggle('empty',!tech);
+  {const st=cc?(cc.stage||(/이벤트|event/i.test(cc.name)?'event':/함수|파라미터|인자|매개/.test(cc.name)?'function':/상태|변수/.test(cc.name)?'state':/DOM|화면|렌더/.test(cc.name)?'screen':'')):'';
+   document.querySelectorAll('.stg').forEach((x,i)=>x.classList.toggle('focus',['event','function','state','screen'][i]===st))}
+  $('psub').innerHTML=prob?`<span class="prob">지금 풀 문제: ${esc(prob)}</span>`:(c.decision&&cc?`선택: ${esc(c.decision.text)}`:'');
+  setTimeout(()=>$('prow').classList.toggle('empty',!$('psub').textContent&&!$('pverify').textContent));
   $('pverify').textContent=c.verify?(c.verify.result==='pass'?'✓ 목적 달성':'✗ 아직 미달성'):'';$('pverify').className=c.verify?c.verify.result:'';
   const pr=[...(c.problems||[]).map(t=>'문제: '+t),...(c.limits||[]).map(t=>'한계: '+t),...(c.experiments||[]).map(x=>(x.kind==='real'?'실제 재현: ':'비교 실험: ')+x.text)];
   $('d-problem').innerHTML=pr.length?'<ul>'+pr.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>':'—';
@@ -264,9 +311,13 @@ function drawCtx(c,hot){CTX=c||{};
 /* ===== 흐름도 ===== */
 /* 왼쪽→오른쪽(화면 → 서버 → 저장소). 상자 안에는 실제로 들어온 요청 경로와 실제로 담긴 내용만 쓴다. */
 let POS={},NWc=240,ROUTES={},ROUTEIDX={},STORE={};
-const KLABEL={client:'사용자가 보는 화면',server:'요청을 받아 처리',service:'처리 모듈',storage:'디스크에 남는 파일',db:'데이터베이스',ai:'AI 모델',external:'외부 서비스'};
-function edgeWord(a,b){const ka=ARCH.nodes[a]?.kind,kb=ARCH.nodes[b]?.kind;if(ka==='client')return '요청 보냄';if(kb==='storage')return '저장 · 읽기';if(kb==='db')return '질의';if(kb==='ai')return '물어봄';if(kb==='external')return '호출';return '넘김'}
+const KLABEL={ui:'화면의 뼈대와 내용',style:'화면의 모양',script:'사용자 조작에 반응',state:'지금 기억하는 값',media:'재생할 영상 파일',client:'사용자가 보는 화면',server:'요청을 받아 처리',service:'처리 모듈',storage:'디스크에 남는 파일',db:'데이터베이스',ai:'AI 모델',external:'외부 서비스'};
+function edgeWord(a,b){const ka=ARCH.nodes[a]?.kind,kb=ARCH.nodes[b]?.kind;if(ka==='ui'&&kb==='script')return '이벤트';if(ka==='script'&&kb==='state')return '값 바꿈';if(ka==='script'&&kb==='ui')return '화면 바꿈';if(ka==='state'&&kb==='ui')return '화면에 반영';if(ka==='media')return '재생 시간';if(kb==='media')return '영상 바꿈';if(ka==='style'||kb==='style')return '모양 입힘';if(ka==='script'&&kb==='script')return '부름';if(ka==='client')return '요청 보냄';if(kb==='storage')return '저장 · 읽기';if(kb==='db')return '질의';if(kb==='ai')return '물어봄';if(kb==='external')return '호출';return '넘김'}
 function icon(kind,x,y){const g=b=>`<g class="ic" transform="translate(${x},${y})">${b}</g>`;switch(kind){
+  case 'ui':return g('<rect x="1" y="2" width="34" height="30" rx="4"/><path d="M1 10h34M6 6h.1M10 6h.1M7 17h22M7 23h14"/>');
+  case 'style':return g('<path d="M18 3a15 15 0 1 0 0 30c2 0 3-1.5 2-3.5s0-4 2.5-4H27a7 7 0 0 0 7-7C34 9.5 27 3 18 3z"/><path d="M10 15h.1M15 9h.1M22 9h.1M27 15h.1"/>');
+  case 'state':return g('<rect x="2" y="4" width="14" height="12" rx="2"/><rect x="20" y="4" width="14" height="12" rx="2"/><rect x="2" y="20" width="14" height="12" rx="2"/><rect x="20" y="20" width="14" height="12" rx="2"/>');
+  case 'media':return g('<rect x="1" y="3" width="34" height="28" rx="4"/><path d="M14 11v12l10-6z"/>');
   case 'client':return g('<rect x="1" y="2" width="34" height="23" rx="3"/><path d="M12 32h12M18 25v7"/>');
   case 'server':return g('<rect x="2" y="1" width="32" height="9" rx="2"/><rect x="2" y="13" width="32" height="9" rx="2"/><rect x="2" y="25" width="32" height="9" rx="2"/><path d="M8 5.5h.1M8 17.5h.1M8 29.5h.1"/>');
   case 'storage':return g('<path d="M5 1h17l9 9v24H5z"/><path d="M22 1v9h9M10 17h15M10 23h15M10 29h9"/>');
@@ -287,16 +338,21 @@ function storeSum(text){try{const o=JSON.parse(text);if(!Array.isArray(o))return
 async function refreshStore(){let ch=false;for(const [id,n] of Object.entries(ARCH.nodes)){if(n.kind!=='storage'||!(n.files||[]).length)continue;
     const f=await j('/file?path='+encodeURIComponent(n.files[0])).catch(()=>({error:1}));const s=f.error?null:storeSum(f.text);if(s!==STORE[id]){STORE[id]=s;ch=true}}
   if(ch)flowChanged()}
-function nodeH(id,n){if(n.kind==='server')return 120+Math.max(1,Math.min(4,Object.keys(ROUTES).length))*40;if(n.kind==='storage')return 150;return 98}
+function nodeH(id,n){if(WEBAPP)return 84;   // 브라우저 프로그램: 자세한 값은 아래 네 칸이 보여 주므로 상자는 작게
+  if(n.kind==='script')return 138+Math.max(1,Math.min(4,Object.keys(EVR).length))*40;const cr=cardRows(id,n);if(cr)return 118+Math.max(1,cr.rows.length)*21;if(n.kind==='server')return 120+Math.max(1,Math.min(4,Object.keys(ROUTES).length))*40;if(n.kind==='storage')return 150;return 98}
 function layout(){const ns=Object.keys(ARCH.nodes),Lv={};ns.forEach(n=>Lv[n]=0);
-  for(let i=0;i<ns.length;i++)ARCH.links.forEach(l=>{if(Lv[l.from]!==undefined&&Lv[l.to]!==undefined&&l.from!==l.to&&Lv[l.to]<Lv[l.from]+1&&Lv[l.from]+1<ns.length)Lv[l.to]=Lv[l.from]+1});
+  // 줄 세우기용 연결: 되돌아오는 연결(고리를 만드는 것)과 '모양(CSS)' 연결은 빼고 왼쪽→오른쪽 순서를 정한다
+  const kept=[],reach=(a,b,seen=new Set())=>a===b||(!seen.has(a)&&(seen.add(a),kept.some(l=>l.from===a&&reach(l.to,b,seen))));
+  ARCH.links.forEach(l=>{if(Lv[l.from]===undefined||Lv[l.to]===undefined||l.from===l.to)return;if(ARCH.nodes[l.from].kind==='style')return;if(reach(l.to,l.from))return;kept.push(l)});
+  for(let i=0;i<ns.length;i++)kept.forEach(l=>{if(Lv[l.to]<Lv[l.from]+1)Lv[l.to]=Lv[l.from]+1});
+  ns.forEach(n=>{if(ARCH.nodes[n].kind==='style'){const l=ARCH.links.find(x=>x.from===n&&Lv[x.to]!==undefined);if(l)Lv[n]=Lv[l.to]}});
   const rows={};ns.sort((a,b)=>(ARCH.nodes[a].added||0)-(ARCH.nodes[b].added||0)).forEach(n=>(rows[Lv[n]]=rows[Lv[n]]||[]).push(n));return rows}
 const fit=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
 function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth)return;const svg=$('svg'),rows=layout(),ks=Object.keys(rows).map(Number).sort((a,b)=>a-b);POS={};
-  const GAP=96,VG=22,cols=Math.max(1,ks.length);NWc=Math.max(215,Math.min(330,(box.clientWidth-20-(cols-1)*GAP)/cols));
+  const GAP=96,VG=WEBAPP?14:22,cols=Math.max(1,ks.length);NWc=Math.max(215,Math.min(330,(box.clientWidth-20-(cols-1)*GAP)/cols));
   const W=Math.max(box.clientWidth,cols*NWc+(cols-1)*GAP+30),colH=ks.map(k=>rows[k].reduce((s,n)=>s+nodeH(n,ARCH.nodes[n])+VG,-VG));
   // 흐름도는 필요한 높이만 쓰고, 남는 자리는 아래의 '지나간 길' 문장에 준다
-  if(Object.keys(ARCH.nodes).length){const need=(Math.max(0,...colH)+70)*box.clientWidth/W;box.style.flex='none';box.style.height=Math.max(220,need)+'px'}else{box.style.flex='';box.style.height=''}
+  if(Object.keys(ARCH.nodes).length){const need=(Math.max(0,...colH)+(WEBAPP?36:70))*box.clientWidth/W;box.style.flex='none';box.style.height=Math.max(220,need)+'px'}else{box.style.flex='';box.style.height=''}
   const H=Math.max(box.clientHeight*W/box.clientWidth,Math.max(0,...colH)+30);
   const left=(W-(cols*NWc+(cols-1)*GAP))/2;
   ks.forEach((k,ci)=>{let y=(H-colH[ci])/2;rows[k].forEach(n=>{const h=nodeH(n,ARCH.nodes[n]);POS[n]={x:left+ci*(NWc+GAP),y,h};y+=h+VG})});
@@ -304,18 +360,23 @@ function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth
   let h='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5d7fbf"/></marker></defs>';
   ARCH.links.forEach((l,i)=>{const a=POS[l.from],b=POS[l.to];if(!a||!b)return;let d,tx,ty;
     if(b.x>a.x){const x1=a.x+NWc,y1=a.y+Math.min(a.h/2,60),x2=b.x,y2=b.y+Math.min(b.h/2,60),m=(x1+x2)/2;d=`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2-2},${y2}`;tx=m;ty=Math.min(y1,y2)-14}
+    else if(Math.abs(b.x-a.x)<1){const x=a.x+NWc*0.3,up=b.y<a.y,y1=up?a.y:a.y+a.h,y2=up?b.y+b.h:b.y;d=`M${x},${y1} L${x},${up?y2+2:y2-2}`;tx=x+46;ty=(y1+y2)/2+4}
+    else if(b.x<a.x){const x1=a.x,y1=a.y+a.h-28,x2=b.x+NWc,y2=b.y+b.h-28,m=(x1+x2)/2;d=`M${x1},${y1} C${m},${y1+40} ${m},${y2+40} ${x2+2},${y2}`;tx=m;ty=Math.max(y1,y2)+44}
     else{const x1=a.x+NWc/2,y1=a.y+a.h,x2=b.x+NWc/2,y2=b.y,dn=y2>y1;d=dn?`M${x1},${y1} C${x1},${(y1+y2)/2} ${x2},${(y1+y2)/2} ${x2},${y2-2}`:`M${a.x+NWc},${a.y+30} C${a.x+NWc+60},${a.y+30} ${b.x+NWc+60},${b.y+30} ${b.x+NWc},${b.y+30}`;tx=(x1+x2)/2+40;ty=dn?(y1+y2)/2:(a.y+b.y)/2+30}
     h+=`<g class="edge" id="e-${esc(l.from)}-${esc(l.to)}" data-i="${i}"><path d="${d}" marker-end="url(#ar)"/><text class="ew" x="${tx}" y="${ty}" text-anchor="middle">${esc(edgeWord(l.from,l.to))}</text><title>${esc(l.data||'')}</title></g>`});
   ROUTEIDX={};const rkeys=Object.keys(ROUTES).slice(-4);rkeys.forEach((k,i)=>ROUTEIDX[k]=i);
   for(const [id,n] of Object.entries(ARCH.nodes)){const p=POS[id];if(!p)continue;const inner=NWc-30;
-    let body='';
+    let body='';if(WEBAPP){}else{
     if(n.kind==='server'){body+=`<text class="hd" x="${p.x+16}" y="${p.y+80}">들어온 요청 → 실행된 함수 (실측)</text>`;
       body+=rkeys.length?rkeys.map((k,i)=>`<g class="rt" id="rt-${i}"><text class="rt" x="${p.x+16}" y="${p.y+102+i*40}">${esc(fitW(k,13,inner))}</text><text class="rt" x="${p.x+30}" y="${p.y+120+i*40}">${esc(fitW('→ '+(ROUTES[k].length?ROUTES[k].join(', '):'(함수 호출 없음)'),13,inner-14))}</text></g>`).join(''):`<text class="hd" x="${p.x+16}" y="${p.y+102}">아직 요청이 없습니다</text>`}
+    if(n.kind==='script'){const ek=Object.keys(EVR).slice(-4);body+=`<text class="hd" x="${p.x+16}" y="${p.y+80}">일어난 일 → 실행된 함수 (실측)</text>`;
+      body+=ek.length?ek.map((k,i)=>`<g class="rt" id="ev-${i}" data-k="${esc(k)}"><text class="rt" x="${p.x+16}" y="${p.y+102+i*40}">${esc(fitW(k,13,inner))}</text><text class="rt" x="${p.x+30}" y="${p.y+120+i*40}">${esc(fitW('→ '+(EVR[k].length?EVR[k].join(', '):'(함수 호출 없음)'),13,inner-14))}</text></g>`).join(''):`<text class="hd" x="${p.x+16}" y="${p.y+102}">아직 실행된 적이 없습니다</text>`}
+    {const cr=cardRows(id,n);if(cr){body+=`<text class="hd" x="${p.x+16}" y="${p.y+78}">${esc(cr.hd)}</text>`+(cr.rows.length?cr.rows.map((r,i)=>`<text class="sv" id="sv-${esc(id)}-${i}" x="${p.x+16}" y="${p.y+99+i*21}">${esc(fitW(r,13.5,inner))}</text>`).join(''):`<text class="hd" x="${p.x+16}" y="${p.y+99}">${esc(cr.empty)}</text>`)}}
     if(n.kind==='storage'){const [a,...b]=String(STORE[id]||'아직 읽지 않음').split(' · ');body+=`<text class="hd" x="${p.x+16}" y="${p.y+78}">지금 담긴 내용 (실측)</text><text class="sv" x="${p.x+16}" y="${p.y+98}">${esc(fitW(a,13.5,inner))}</text>`+(b.length?`<text class="sv" x="${p.x+16}" y="${p.y+117}">${esc(fitW(b.join(' · '),13.5,inner))}</text>`:'')}
-    const lw=NWc-74,lp=tw(n.label||id,18)<=lw?18:15;
+    }const lw=NWc-74,lp=tw(n.label||id,18)<=lw?18:15;
     h+=`<g class="node${Date.now()/1000-(n.added||0)<8?' new':''}" id="n-${esc(id)}" data-id="${esc(id)}"><rect class="card" x="${p.x}" y="${p.y}" width="${NWc}" height="${p.h}" rx="14"/>${icon(n.kind,p.x+14,p.y+14)}`+
       `<text class="t1" x="${p.x+62}" y="${p.y+30}" style="font-size:${lp}px">${esc(fitW(n.label||id,lp,lw))}</text><text class="t2" x="${p.x+62}" y="${p.y+50}">${esc(fitW(KLABEL[n.kind]||'',13,lw))}</text>${body}`+
-      `<text class="live" id="live-${esc(id)}" x="${p.x+16}" y="${p.y+p.h-12}"></text><title>${esc((n.label||id)+' — '+(n.role||''))}</title></g>`}
+      `${WEBAPP?'':`<text class="live" id="live-${esc(id)}" x="${p.x+16}" y="${p.y+p.h-12}"></text>`}<title>${esc((n.label||id)+' — '+(n.role||''))}</title></g>`}
   if(!Object.keys(ARCH.nodes).length)h+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8e97a8" font-size="15">구조는 기능이 필요해질 때 하나씩 생깁니다.</text>`;
   svg.innerHTML=h;
   svg.querySelectorAll('.node').forEach(g=>g.onclick=()=>{manual();const n=ARCH.nodes[g.dataset.id];select({type:'구성 요소',id:g.dataset.id,label:n.label,role:n.role,files:n.files},g);if((n.files||[]).length)openDrawer('code',n.files[0])});
@@ -324,7 +385,7 @@ function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth
 }
 addEventListener('resize',()=>drawFlow());
 // 같은 파일을 여러 상자가 공유하면(예: 서버가 화면 HTML 도 만듦) 코드 실행은 서버 쪽 상자로 본다
-const nodeOfFile=f=>{if(!f)return;const m=Object.entries(ARCH.nodes).filter(([,n])=>(n.files||[]).some(x=>x===f||f.endsWith('/'+x)||x.endsWith('/'+f)));if(!m.length)return;const rank=k=>({server:0,service:1,ai:2,storage:3,db:3,external:4,client:9})[k]??5;m.sort((a,b)=>rank(a[1].kind)-rank(b[1].kind));return m[0][0]};
+const nodeOfFile=f=>{if(!f)return;const m=Object.entries(ARCH.nodes).filter(([,n])=>(n.files||[]).some(x=>x===f||f.endsWith('/'+x)||x.endsWith('/'+f)));if(!m.length)return;const rank=k=>({script:0,server:0,service:1,state:3,media:3,ui:8,style:8,ai:2,storage:3,db:3,external:4,client:9})[k]??5;m.sort((a,b)=>rank(a[1].kind)-rank(b[1].kind));return m[0][0]};
 const nodeOfKind=k=>Object.entries(ARCH.nodes).find(([,n])=>n.kind===k)?.[0];
 function nodesOf(e){const d=e.data||{};
   if(e.type==='HTTP_REQUEST')return [nodeOfKind('client'),nodeOfKind('server')];
@@ -332,6 +393,9 @@ function nodesOf(e){const d=e.data||{};
   if(e.type==='HTTP_BODY')return [nodeOfKind('server')];
   if(e.type==='CALL'||e.type==='RETURN')return [nodeOfFile(d.file)];
   if(e.type==='DB_QUERY')return [nodeOfKind('db')];
+  if(e.type==='DOM_EVENT')return [d.media?nodeOfKind('media'):nodeOfKind('ui'),nodeOfKind('script')];
+  if(e.type==='STATE')return [nodeOfKind('state')||nodeOfKind('script')];
+  if(e.type==='DOM_CHANGE')return [nodeOfKind('ui')];
   if(e.type==='FILE_IO')return [nodeOfFile(d.path)||nodeOfKind('storage')||nodeOfKind('db')];
   return []}
 let lastNode=null;
@@ -363,15 +427,18 @@ function rowText(e){const d=e.data||{};
     case 'HTTP_RESPONSE':return ['응답','req',`← ${d.status}  ${d.body||''}`];
     case 'PROCESS_OUTPUT':return ['출력',e.status==='error'?'err':'',d.text];
     case 'ERROR':return ['오류','err',d.traceback];
+    case 'DOM_EVENT':return ['이벤트','req',`${d.event} ← ${d.target}${d.text?' 「'+d.text+'」':''}${d.media?` (${d.media.currentTime}초/${d.media.duration}초)`:''} · ${d.by} → ${d.handler}`];
+    case 'STATE':return ['상태 변화','db',`${d.name}: ${d.before} → ${d.after}`];
+    case 'DOM_CHANGE':return ['화면 변화','req',`${d.el} ${d.what} = ${d.value}`];
   }return null}
-const RT=['HTTP_REQUEST','HTTP_BODY','CALL','RETURN','DB_QUERY','FILE_IO','HTTP_RESPONSE','ERROR'];
+const RT=['HTTP_REQUEST','HTTP_BODY','DOM_EVENT','CALL','RETURN','STATE','DOM_CHANGE','DB_QUERY','FILE_IO','HTTP_RESPONSE','ERROR'];
 function paramRows(t,limit,short){const evs=(TR[t]||[]).filter(e=>RT.includes(e.type));let calls=0;
   return evs.map((e,i)=>{if((e.type==='CALL'||e.type==='RETURN')&&calls>limit)return'';if(e.type==='CALL')calls++;const r=rowText(e);const v=String(r?r[2]:'');return r?`<div class="pr ${r[1]}" data-e="${e.id}" ${short?`id="PR-${e.id}"`:''}><span class="k">${r[0]}</span>${esc(short&&v.length>170?v.slice(0,170)+' …':v)}</div>`:''}).join('')}
 function bindRows(el){el.querySelectorAll('.pr').forEach(r=>r.onclick=()=>{const e=(TR[curTrace]||[]).find(x=>x.id==+r.dataset.e);if(!e)return;const rt=rowText(e);manual();select({type:'파라미터·값',trace:curTrace,label:rt[0]+': '+String(rt[2]).slice(0,70),event:e.type,data:e.data},r);trackValue(String(rt[2]))})}
-function drawParams(){$('ptrace').textContent=curTrace?curTrace:'';const rq=(TR[curTrace]||[]).find(e=>e.type==='HTTP_REQUEST');if(rq)$('ptrace').textContent=`${curTrace} · ${rq.data.method} ${rq.data.path}`;
+function drawParams(){$('ptrace').textContent=curTrace?curTrace:'';const rq=(TR[curTrace]||[]).find(e=>e.type==='HTTP_REQUEST');if(rq)$('ptrace').textContent=`${curTrace} · ${rq.data.method} ${rq.data.path}`;else if(isB(curTrace))$('ptrace').textContent=`${evKey(curTrace)}`;
   $('sparams').innerHTML=paramRows(curTrace,12,true);bindRows($('sparams'));
   $('params').className='';$('params').innerHTML=paramRows(curTrace,60)||'<span class="mu">관측된 값이 없습니다.</span>';bindRows($('params'));
-  $('tracebtns').innerHTML=TRORDER.slice(-14).map(t=>{const r=TR[t].find(e=>e.type==='HTTP_REQUEST');return `<button data-t="${t}" class="${t===curTrace?'on':''}">${t} ${r?esc(r.data.method+' '+r.data.path):''}</button>`}).join('')+(TRORDER.length?' <button id="replay">▶ 다시 보기</button>':'');
+  $('tracebtns').innerHTML=TRORDER.slice(-14).map(t=>{const r=TR[t].find(e=>e.type==='HTTP_REQUEST');return `<button data-t="${t}" class="${t===curTrace?'on':''}">${r?t+' '+esc(r.data.method+' '+r.data.path):esc(evKey(t)||t)}</button>`}).join('')+(TRORDER.length?' <button id="replay">▶ 다시 보기</button>':'');
   $('tracebtns').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{curTrace=b.dataset.t;drawParams()});const rp=$('replay');if(rp)rp.onclick=()=>{closeDrawer();setAuto(true);enqueue({kind:'replay',trace:curTrace})};
   $('cnt-tr').textContent=TRORDER.length?TRORDER.length:''}
 function trackValue(txt){const vals=(txt.match(/'[^']{2,40}'|"[^"]{2,40}"/g)||[]).map(v=>v.slice(1,-1)).filter(v=>!/^(utf-8|application)/.test(v));document.querySelectorAll('.pr').forEach(el=>el.classList.toggle('hit',vals.some(v=>el.textContent.includes(v))))}
@@ -392,7 +459,7 @@ function blocksOf(text){const ls=text.replace(/\r/g,'').split('\n');const bs=[];
 async function presentWrite(d){show('code');head('codeh',d.new_file?'새 파일':'파일 다시 쓰기',d.path);mark(nodeOfFile(d.path),'changing');
   const bs=blocksOf(d.content);for(let i=0;i<bs.length;i++){let h='',n=0;bs.forEach((b,k)=>{if(k>i)return;b.forEach(l=>{h+=Ln(l,k===i?'cur':'',++n)})});
     $('codeb').innerHTML=`<pre class="code">${h}</pre>`;const c=$('codeb').querySelector('.l.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'});
-    await dwell(Math.min(8,1.8+0.25*bs[i].filter(x=>x.trim()).length))}}
+    const nl_=bs[i].filter(x=>x.trim()).length;await dwell(/\.css$/.test(d.path)?Math.min(2.2,0.6+0.05*nl_):Math.min(8,1.8+0.25*nl_))}}
 async function presentEdit(d){show('code');head('codeh','코드 수정',d.path);mark(nodeOfFile(d.path),'changing');let text='';try{text=(await j('/file?path='+encodeURIComponent(d.path))).text||''}catch(e){}
   for(const e of d.edits){const at=text.indexOf(e.old_string),pre=at<0?'':text.slice(0,at),post=at<0?'':text.slice(at+e.old_string.length);
     const cx=(s,last)=>{const ls=s.split('\n');return last?ls.slice(-4):ls.slice(0,4)};const oldL=e.old_string.split('\n'),newL=e.new_string.split('\n');
@@ -408,11 +475,11 @@ const Q=[];let busy=false;
 function enqueue(x){Q.push(x);pump()}
 async function pump(){if(busy)return;busy=true;while(Q.length){const x=Q.shift();
   try{if(x.kind==='present'){const d=x.e.data;if(d.kind==='write')await presentWrite(d);else if(d.kind==='edit')await presentEdit(d);else if(d.kind==='command')await presentCommand(d);await post('/ack',{id:x.e.id})}
-      else if(x.kind==='replay')await replay(x.trace)}catch(err){console.error(err);if(x.kind==='present')await post('/ack',{id:x.e.id})}}busy=false;if(AUTO&&view==='code')show('service')}
+      else if(x.kind==='replay')await replay(x.trace);else if(x.kind==='page'){REPLAYING=true;try{await replayPage(x.e)}finally{REPLAYING=false}}}catch(err){console.error(err);if(x.kind==='present')await post('/ack',{id:x.e.id})}}busy=false;if(AUTO&&view==='code')show('service')}
 let REPLAYING=false;
 let FLOWDIRTY=false;
 function flowChanged(){if(REPLAYING||busy)FLOWDIRTY=true;else drawFlow()}
-async function replay(t){REPLAYING=true;try{await replay_(t)}finally{REPLAYING=false;if(FLOWDIRTY){FLOWDIRTY=false;setTimeout(()=>{if(!REPLAYING)drawFlow()},2500/S.speed)}}}
+async function replay(t){REPLAYING=true;try{await (isB(t)?replayB(t):replay_(t))}finally{REPLAYING=false;if(FLOWDIRTY){FLOWDIRTY=false;setTimeout(()=>{if(!REPLAYING)drawFlow()},2500/S.speed)}}}
 /* 요청 한 번이 지나간 길을 번호 붙은 쉬운 문장으로 (모두 실제 이벤트에서 나온 값) */
 const nl=k=>ARCH.nodes[nodeOfKind(k)]?.label||({client:'브라우저',server:'서버'})[k]||k;
 function setLive(id,text){document.querySelectorAll('.node .live').forEach(x=>x.textContent='');const el=id&&$('live-'+id);if(el)el.textContent=fitW(text,13.5,NWc-30)}
@@ -447,6 +514,77 @@ async function replay_(t){curTrace=t;drawParams();lastNode=null;show('service');
 function showError(e){const d=e.data||{},tb=d.traceback||d.text||'';const m=[...tb.matchAll(/File "([^"]+)", line (\d+)/g)].filter(x=>!/harness|lib[\\/]|Python3/i.test(x[1])).pop();
   $('errbox').innerHTML=`<pre>${esc(tb.slice(-1600))}</pre>`;if(m){const f=m[1].replace(/\\/g,'/').split('/workspace/').pop();$('errwhere').textContent=`${f}:${m[2]}`;focusCode(f,+m[2],'errl')}
   show('error')}
+
+
+/* ===== 브라우저 프로그램(HTML·CSS·JS): 이벤트 → 함수 → 상태 → 화면 ===== */
+let EVR={},STV={},UIC=[],MED='',WEBAPP=false,PAGESIG='';const FILEC={},TEND={};
+function cardRows(id,n){if(n.kind==='state')return {hd:'지금 값 (실측)',empty:'아직 값이 없습니다',rows:Object.entries(STV).slice(0,6).map(([k,v])=>`${k} = ${v}`)};
+  if(n.kind==='ui')return {hd:'방금 바뀐 화면 (실측)',empty:'아직 바뀐 곳이 없습니다',rows:UIC.slice(-3)};
+  if(n.kind==='media')return {hd:'영상 상태 (실측)',empty:'아직 재생 전',rows:MED?[MED]:[]};return null}
+let cardT=null;
+function updateCards(){if(cardT)return;cardT=setTimeout(()=>{cardT=null;for(const [id,n] of Object.entries(ARCH.nodes)){const cr=cardRows(id,n);if(!cr)continue;
+  const have=document.querySelectorAll(`[id^="sv-${CSS.escape(id)}-"]`).length;if(have!==cr.rows.length){flowChanged();return}
+  cr.rows.forEach((r,i)=>{const el=$(`sv-${id}-${i}`);if(el&&el.textContent!==fitW(r,13.5,NWc-30))el.textContent=fitW(r,13.5,NWc-30)})}},250)}
+const isB=t=>/^B/.test(t||'');
+const srcName=te=>{const s=te?.source||'';if(te?.kind==='script')return '처음 실행';const m=s.match(/^(setInterval|setTimeout|requestAnimationFrame)[^(]*\((.*)\)$/);if(m)return `⏱ ${m[1]}(${m[2]})`;return s.split('@').slice(0,2).join(' ')};
+function evKey(t){const ev=TR[t]||[],de=ev.find(e=>e.type==='DOM_EVENT');return de?`${de.data.event} ${de.data.current||de.data.target}`:srcName(TEND[t])}
+function learnEv(t){const k=evKey(t);if(!k)return false;const fns=[];for(const e of TR[t]||[])if(e.type==='CALL'&&!fns.includes(e.data.fn))fns.push(e.data.fn);
+  const isNew=!(k in EVR)||(!EVR[k].length&&fns.length);if(isNew)EVR[k]=fns.slice(0,2);return isNew}
+function flashApp(sel,label,color){if(!sel)return;try{$('app').contentWindow.postMessage({cs:1,sel,label,color},'*')}catch(_){}}
+async function fileText(f){if(!(f in FILEC)){const r=await j('/file?path='+encodeURIComponent(f)).catch(()=>({}));FILEC[f]=r.text||''}return FILEC[f]}
+async function snippet(f,line){const ls=(await fileText(f)).split('\n');if(!ls[line-1])return '';const [a,b]=fnRange(ls,line);const end=Math.min(b+1,a+8);
+  return `<pre class="snip">${ls.slice(a,end+1).map((l,i)=>`<span class="${i===0?'hot':''}">${esc(String(a+i+1).padStart(3))}  ${esc(l)}</span>`).join('\n')}${end<b+1?'\n      …':''}</pre>`}
+const EVW={click:'클릭',dblclick:'두 번 클릭',input:'입력',change:'바꿈',submit:'제출',keydown:'키 누름'};
+const MEW={timeupdate:'재생 시간이 바뀌었다고 알림',play:'재생이 시작됐다고 알림',playing:'재생 중이라고 알림',pause:'멈췄다고 알림',ended:'끝까지 재생됐다고 알림',loadedmetadata:'영상 길이 정보를 읽었다고 알림',seeked:'재생 위치가 옮겨졌다고 알림',canplay:'재생할 준비가 됐다고 알림'};
+const WHATW={style:'스타일',class:'class(모양 이름표)',src:'영상 주소(src)','글자':'글자','자식 요소':'안의 요소',hidden:'숨김',disabled:'누를 수 있음 여부',value:'값'};
+async function replayB(t){curTrace=t;drawParams();lastNode=null;show('service');stgReset();setLive(null);await sleep(200);
+  const te=TEND[t]||{},sc=nodeOfKind('script'),st=nodeOfKind('state')||sc,ui=nodeOfKind('ui'),md=nodeOfKind('media');const seen=new Set(),sv=[],dv=[];
+  if(te.kind==='script'){stg(0,'페이지를 엶','처음 실행','HTML 을 다 읽고 JavaScript 가 실행됨',1);light(sc);await dwell(1)}
+  if(te.kind==='timer'){stg(0,'타이머','⏱ 정해진 시간',srcName(te),1);light(sc);await dwell(1)}
+  for(const e of TR[t]||[]){const d=e.data||{};
+    if(e.type==='DOM_EVENT'){const m=d.media;
+      if(m){stg(0,'영상이 알림',`${m.currentTime}초${m.duration?` <small>/ ${m.duration}초</small>`:''}`,`${d.event} 이벤트`,1);light(md||ui);await dwell(0.8);await flyChip(md||ui,sc,`${m.currentTime}초`)}
+      else{stg(0,d.by==='사용자'?'사용자가 누름':'Claude 가 누름 (자동)',`「${esc(short_(d.text||d.target,16))}」`,`${d.event} 이벤트 → ${d.handler}`,1);flashApp(d.sel,'누른 곳','#6ea8fe');light(ui);await dwell(1.2);await flyChip(ui,sc,`${d.event}`)}
+      light(sc);continue}
+    if(e.type==='CALL'){if(seen.has(d.fn)||seen.size>=3)continue;seen.add(d.fn);const args=Object.entries(d.args||{});
+      const pv=args.map(([k,v])=>`${k} = ${niceVal(argVal(v))}`).join(', ');
+      stg(1,'실행된 함수',`${esc(d.fn)}()`,pv?'받은 값: '+pv:'받은 값 없음',1);light(sc);
+      await dwell(1.8);continue}
+    if(e.type==='STATE'){STV[d.name]=d.after;sv.push(d);const L=sv.slice(-3);
+      stg(2,'바뀐 값',L.map(x=>`<small>${esc(x.name)} = ${esc(niceVal(x.after))}</small>`).join(''),`전: ${niceVal(d.before)}`,1);
+      if(st!==sc)await flyChip(sc,st,`${d.name} = ${niceVal(d.after)}`);light(st);updateCards();await dwell(0.9);continue}
+    if(e.type==='DOM_CHANGE'){dv.push(d);if(dv.length>4)continue;const [el,w,v]=domWord(d);const L=dv.slice(-3).map(domWord);
+      stg(3,'바뀐 화면',L.map(([a,b,c])=>`<small>${esc(b)} → ${esc(c)}</small>`).join(''),L.map(x=>x[0]).join(', '),1);
+      flashApp(d.sel,'바뀐 곳','#43c486');await flyChip(lastNode&&lastNode!==ui?lastNode:sc,ui,`${w} → ${short_(v,18)}`);light(ui);await dwell(1.1);continue}
+    if(e.type==='ERROR'){stg(1,'오류',`<span style="color:var(--er)">${esc(short_(d.message||'',60))}</span>`,'',1);showError(e);await dwell(1.5)}}
+  await sleep(600);document.querySelectorAll('.stg.on').forEach(x=>{x.classList.remove('on');x.classList.add('done')});document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'))}
+function liveTrace(t){if(REPLAYING||busy)return;const te=TEND[t]||{},ev=TR[t]||[],de=ev.find(e=>e.type==='DOM_EVENT');
+  if(de){const m=de.data.media;if(m)stg(0,'영상이 알림 (반복 '+te.repeat+'번째)',`${m.currentTime}초${m.duration?` <small>/ ${m.duration}초</small>`:''}`,`${de.data.event} 이벤트`);}
+  else stg(0,'반복 ('+te.repeat+'번째)',esc(srcName(te)),'');
+  const c=ev.find(e=>e.type==='CALL');if(c)stg(1,'실행된 함수',`${esc(c.data.fn)}()`,Object.entries(c.data.args||{}).map(([k,v])=>`받은 값: ${k} = ${niceVal(argVal(v))}`).join(', '));
+  const sv=ev.filter(e=>e.type==='STATE').slice(-3);if(sv.length)stg(2,'바뀐 값',sv.map(x=>`<small>${esc(x.data.name)} = ${esc(niceVal(x.data.after))}</small>`).join(''),'');
+  const dv=ev.filter(e=>e.type==='DOM_CHANGE').slice(-3).map(e=>domWord(e.data));if(dv.length)stg(3,'바뀐 화면',dv.map(([a,b,c])=>`<small>${esc(b)} → ${esc(c)}</small>`).join(''),dv.map(x=>x[0]).join(', '));
+  document.querySelectorAll('.stg').forEach(x=>x.classList.add('done'));const sc=nodeOfKind('script');if(sc)setLive(sc,`반복 ${te.repeat}번째`)}
+async function replayPage(e){const d=e.data||{},fs=d.files||[];show('service');stgReset();setLive(null);lastNode=null;
+  const ui=nodeOfKind('ui')||nodeOfKind('client'),stl=nodeOfKind('style'),sc=nodeOfKind('script'),md=nodeOfKind('media');
+  const css=fs.filter(f=>/\.css$/.test(f)),js=fs.filter(f=>/\.js$/.test(f)),vids=fs.filter(f=>/\.(mp4|webm|mov)$/.test(f));
+  stg(0,'브라우저가 받은 파일',esc(fs[0]||'index.html'),'HTML = 화면의 뼈대',1);light(ui);await dwell(1.2);
+  if(css.length){stg(1,'모양 입히기',esc(css.join(', ')),'CSS = 색·크기·배치',1);if(stl)light(stl);await dwell(1.2)}
+  if(js.length){stg(2,'동작 준비',esc(js.join(', ')),'JavaScript = 조작에 반응',1);if(sc)light(sc);await dwell(1.2)}
+  if(vids.length){stg(3,'영상 받기',`${vids.length}개`,vids.slice(0,3).join(', '),1);if(md)light(md);await dwell(1.2)}
+  await sleep(400);document.querySelectorAll('.stg.on').forEach(x=>{x.classList.remove('on');x.classList.add('done')});document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'))}
+
+/* 네 칸 표시 (모두 실제 관측값) */
+function stg(i,h,v,c,on){const el=$('sg'+i);if(!el)return;el.querySelector('.h').textContent=h;el.querySelector('.v').innerHTML=v;el.querySelector('.c').textContent=c||'';
+  if(on){document.querySelectorAll('.stg.on').forEach(x=>{x.classList.remove('on');x.classList.add('done')});el.classList.add('on','fade');el.classList.remove('done');setTimeout(()=>el.classList.remove('fade'),400)}}
+const STGH=['이벤트','받은 값(파라미터)','상태 변수','화면 요소'];
+function stgReset(){document.querySelectorAll('.stg').forEach((x,i)=>{x.classList.remove('on','done');x.querySelector('.h').textContent=STGH[i];x.querySelector('.v').textContent='—';x.querySelector('.c').textContent=''});$('pcode').innerHTML=''}
+const short_=(v,n)=>{v=String(v??'');return v.length>n?v.slice(0,n)+'…':v};
+function niceVal(v){const m=String(v).match(/title: '([^']+)'/);return m?`{ ${m[1]} … }`:short_(v,40)}
+function domWord(d){const w={style:'모양',class:'모양 이름표',src:'영상 주소','글자':'글자','자식 요소':'안의 요소 수',hidden:'숨김',disabled:'누름 막기',value:'값'}[d.what]||d.what;
+  let v=d.value;if(d.what==='style'){const m=String(v).match(/width:\s*([\d.]+%)/);v=m?'너비 '+m[1]:short_(v,30)}return [d.el,w,short_(v,40)]}
+async function codeBox(f,line,cap){const ls=(await fileText(f)).split('\n');if(!ls[line-1]){$('pcode').innerHTML='';return}const [a,b]=fnRange(ls,line);const end=Math.min(b+1,a+11);
+  $('pcode').innerHTML=`<div class="cap">${esc(cap)}</div>`+ls.slice(a,end+1).map((l,i)=>`<span class="${i===0?'hot':''}">${esc(String(a+i+1).padStart(3))}  ${esc(l)}</span>`).join('\n')}
 
 /* ===== 서랍 ===== */
 let drawerTab=null;
@@ -488,9 +626,18 @@ function on(e){const d=e.data||{};
   if(d.trace){if(!TR[d.trace]){TR[d.trace]=[];TRORDER.push(d.trace)}TR[d.trace].push(e);
     if(e.type==='HTTP_RESPONSE'&&learnRoute(d.trace))flowChanged();
     if(e.type==='HTTP_RESPONSE'&&!e.backlog){if(!REPLAYING&&!Q.some(x=>x.kind==='replay'))curTrace=d.trace;drawParams();const rq=TR[d.trace].find(x=>x.type==='HTTP_REQUEST');
-      const asset=/text\/html|javascript|css|image|icon/.test(d.content_type||'')&&d.status<400;if(!asset)enqueue({kind:'replay',trace:d.trace});
+      const asset=/text\/html|javascript|css|image|icon|video|audio|font/.test(d.content_type||'')&&d.status<400;if(!asset)enqueue({kind:'replay',trace:d.trace});
       if(rq&&rq.data.method!=='GET'&&d.status<400&&document.activeElement!==$('app')){clearTimeout(reloadT);reloadT=setTimeout(()=>{try{$('app').contentWindow.location.reload()}catch(_){$('app').src=$('app').src}},700)}}}
   onLog(e);
+  if(e.type==='STATE'){STV[d.name]=d.after;updateCards()}
+  if(e.type==='DOM_CHANGE'){UIC.push(`${d.el} ${d.what==='style'?d.value:'= '+d.value}`);UIC=UIC.slice(-3);updateCards()}
+  if(e.type==='DOM_EVENT'&&d.media){const m=d.media;MED=`${m.src} · ${m.currentTime}${m.duration?' / '+m.duration:''}초 · ${m.ended?'끝남':m.paused?'멈춤':'재생 중'}`;updateCards()}
+  if(e.type==='TRACE_END'){TEND[d.trace]=d;if(learnEv(d.trace))flowChanged();
+    if(!e.backlog){const pend=Q.filter(x=>x.kind==='replay').length,ev=TR[d.trace]||[];
+      if(d.kind==='user'||d.kind==='poke'||((d.kind==='script'||d.repeat===1)&&pend<3&&ev.some(x=>['CALL','STATE','DOM_CHANGE','ERROR'].includes(x.type))))enqueue({kind:'replay',trace:d.trace});
+      else liveTrace(d.trace)}}
+  if(e.type==='PAGE_LOAD'&&!e.backlog){const sig=(d.files||[]).join('|');if(sig!==PAGESIG){PAGESIG=sig;enqueue({kind:'page',e})}}
+  if(e.type==='VALIDATE'&&d.path){delete FILEC[d.path];if(WEBAPP&&/\.(html|css|js)$/.test(d.path)){clearTimeout(reloadT);reloadT=setTimeout(()=>{try{$('app').contentWindow.location.reload()}catch(_){$('app').src=$('app').src}},350)}}
   if(e.type==='PRESENT'&&!(e.backlog&&e.acked))enqueue({kind:'present',e});
   if(e.type==='EXPLAIN')say(d.text,false,e.ts);
   if(e.type==='QUESTION')say(d.text,true,e.ts);
@@ -498,7 +645,7 @@ function on(e){const d=e.data||{};
   if(e.type==='CONTEXT'&&(d.kind==='limit'||d.kind==='problem'))LASTPROB=d.text;
   if(e.type==='CONTEXT'&&!e.backlog)j('/context').then(c=>drawCtx(c,d.kind));
   if(e.type==='ARCH'&&!e.backlog)j('/arch').then(a=>{ARCH=a;if(!busy)show('arch');drawFlow();refreshStore();if(d.id)mark(d.id,'new');setTimeout(()=>{if(!busy&&AUTO&&view==='arch')show('service')},6000/S.speed)});
-  if(e.type==='APP_URL'){setApp(d.url);if(!busy)show('service')}
+  if(e.type==='APP_URL'){WEBAPP=d.kind==='web';document.body.classList.toggle('web',WEBAPP);setApp(d.url);if(!busy)show('service')}
   if(e.type==='PROCESS_EXIT'&&!e.backlog&&$('appurl').textContent)appGone();
   if((e.type==='ERROR'||(e.type==='PROCESS_OUTPUT'&&/Traceback|Error:/.test(d.text||'')))&&!e.backlog&&e.type==='ERROR')showError(e);
   if(['CREATE_FILE','WRITE_CODE','MODIFY_CODE'].includes(e.type)&&d.path){fresh.add(d.path);setTimeout(()=>fresh.delete(d.path),6000)}

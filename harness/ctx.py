@@ -13,13 +13,15 @@
   python harness/ctx.py decide   "선택한 것(또는 '새 기술 도입 안 함')" --why "이유"
   python harness/ctx.py experiment "무엇을 비교/재현" --kind real|compare   (real=실제 문제, compare=교육용 비교 실험)
   python harness/ctx.py verify   pass|fail "처음 목적을 달성했는지와 근거"
+  python harness/ctx.py concept  "개념 이름" --means "한 줄 뜻(쉬운 말)" --why "지금 이 기능에 왜 필요한지" [--stage event|function|state|screen|page]
+                                   ← 기능이 그 개념을 필요로 하는 순간에. Studio 맨 위 '지금 배우는 것' 에 크게 뜬다
   python harness/ctx.py show
 """
 import json, os, sys, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
-KINDS = ("service", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
+KINDS = ("service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
 
 
 def studio_port():
@@ -48,6 +50,8 @@ def main():
     body = {"kind": kind}
     if kind == "option":
         body.update(pro=flag(args, "--pro"), con=flag(args, "--con"))
+    elif kind == "concept":
+        body.update(means=flag(args, "--means"), why=flag(args, "--why"), stage=flag(args, "--stage"))
     elif kind == "decide":
         body.update(why=flag(args, "--why"))
     elif kind == "experiment":

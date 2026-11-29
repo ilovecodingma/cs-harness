@@ -1,0 +1,87 @@
+# -*- coding: utf-8 -*-
+"""브라우저 프로그램 계측 확인: 시험용 플레이어(tests/fixtures/web_app)를 실제 Studio 창에 띄우고,
+poke.py 로 실제로 눌러 본 뒤 Studio 에 들어온 이벤트(이벤트·함수·상태·화면 변화)와 화면 캡처를 남긴다.
+사용: python -X utf8 tests/ui_web_check.py <캡처폴더>"""
+import json, os, sys, time, shutil, subprocess, pathlib, tempfile, urllib.request
+from PIL import ImageGrab
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RUN = pathlib.Path(tempfile.mkdtemp(prefix="cs_web_"))
+SHOT = pathlib.Path(sys.argv[1]); SHOT.mkdir(parents=True, exist_ok=True)
+APPDIR = ROOT / "workspace" / "_webtest"
+ENV = {k: v for k, v in os.environ.items() if k not in ("CS_STUDIO_PORT", "CS_AUTO_ACK")}
+ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8")
+PY = [sys.executable, "-X", "utf8"]
+
+
+def http(base, path, body=None):
+    r = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(r, timeout=5).read().decode("utf-8"))
+
+
+def h(*a):
+    r = subprocess.run(PY + [str(ROOT / "harness" / a[0])] + list(a[1:]), env=ENV, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    return (r.stdout + r.stderr).strip()
+
+
+def shot(name):
+    ImageGrab.grab(bbox=(1920, 0, 3840, 1080), all_screens=True).save(SHOT / f"{name}.png")
+
+
+def main():
+    if APPDIR.exists():
+        shutil.rmtree(APPDIR)
+    shutil.copytree(ROOT / "tests" / "fixtures" / "web_app", APPDIR, ignore=shutil.ignore_patterns("videos"))
+    (APPDIR / "videos").mkdir()
+    for v in ("lunge.mp4", "yoga.mp4"):
+        shutil.copy(ROOT / ".harness" / "assets" / "workout" / "videos" / v, APPDIR / "videos" / v)
+    app = subprocess.Popen(PY + [str(ROOT / "studio" / "app.py"), "--x", "1922", "--y", "0", "--w", "1916", "--h", "1040"], env=ENV, cwd=ROOT,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            if (RUN / "port.txt").exists():
+                break
+            time.sleep(0.2)
+        base = "http://127.0.0.1:" + (RUN / "port.txt").read_text().strip()
+        for _ in range(60):
+            if http(base, "/state").get("viewers", 0) > 0:
+                break
+            time.sleep(0.5)
+        http(base, "/step", {"step": "01", "title": "시험"})
+        http(base, "/context", {"kind": "service", "text": "운동 플레이어 — 시험"})
+        http(base, "/context", {"kind": "goal", "text": "고른 운동 영상을 보며 바로 따라 할 수 있게"})
+        http(base, "/context", {"kind": "feature", "text": "운동을 누르면 그 영상이 재생"})
+        http(base, "/context", {"kind": "concept", "text": "이벤트", "means": "사용자가 누른 것을 브라우저가 프로그램에 알려 주는 신호",
+                                "why": "누른 순간을 알아야 그 영상을 틀 수 있어서", "stage": "event"})
+        for a in (["node", "ui", "운동 화면", "--role", "목록·플레이어", "--kind", "ui", "--files", "_webtest/index.html"],
+                  ["node", "style", "디자인", "--role", "모양", "--kind", "style", "--files", "_webtest/style.css"],
+                  ["node", "js", "동작", "--role", "이벤트 처리", "--kind", "script", "--files", "_webtest/app.js"],
+                  ["node", "state", "상태", "--role", "선택한 운동·재생 여부", "--kind", "state"],
+                  ["node", "vid", "운동 영상", "--role", "mp4", "--kind", "media", "--files", "_webtest/videos"],
+                  ["link", "ui", "js", "클릭"], ["link", "js", "state", "선택한 운동"], ["link", "js", "ui", "화면 변경"], ["link", "vid", "js", "재생 시간"], ["link", "style", "ui", "모양"]):
+            h("arch.py", *a)
+        print(h("run.py", "web", "workspace/_webtest"))
+        time.sleep(8); shot("w_00_load")
+        print(h("poke.py", "click", "런지"))
+        for i in range(14):
+            time.sleep(1.0); shot(f"w_01_{i:02d}")
+        print(h("poke.py", "click", "#toggle"))
+        time.sleep(6); shot("w_02_pause")
+        print(h("poke.py", "read", "#time"))
+        evs = http(base, "/events")
+        kinds = {}
+        for e in evs:
+            kinds[e["type"]] = kinds.get(e["type"], 0) + 1
+        print("이벤트 종류:", kinds)
+        for e in evs:
+            if e["type"] in ("DOM_EVENT", "CALL", "STATE", "DOM_CHANGE", "TRACE_END", "PAGE_LOAD", "ERROR"):
+                print(e["type"], json.dumps(e["data"], ensure_ascii=False)[:200])
+    finally:
+        h("run.py", "stop")
+        app.terminate()
+        time.sleep(1)
+        shutil.rmtree(APPDIR, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
