@@ -17,7 +17,7 @@ PORT = int(os.environ.get("CS_STUDIO_PORT", "0"))   # 0 이면 운영체제가 �
 lock = threading.Lock()
 events = []
 subs = []
-state = {"lesson": {}, "hold_until": 0.0, "gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
+state = {"lesson": {}, "inbox": [], "hold_until": 0.0, "gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
 seq = 0
 acks = set()                       # 화면이 다 보여 준 PRESENT 이벤트 id
 AUTO_ACK = os.environ.get("CS_AUTO_ACK") == "1"   # 시험용: 화면 없이 바로 확인 처리
@@ -382,6 +382,15 @@ class H(BaseHTTPRequestHandler):
             if q:
                 add_event("QUESTION_DELIVERED", {"id": q["id"]})
             self._json({"question": q})
+        elif u.path == "/lesson/send":                # 수업: 학습자의 지시·판단을 Claude 에게(ctx.py listen 이 꺼냄)
+            with lock:
+                state["inbox"].append(b)
+            add_event("LESSON_MSG", b)
+            self._json({"ok": True})
+        elif u.path == "/lesson/take":
+            with lock:
+                m = state["inbox"].pop(0) if state["inbox"] else None
+            self._json({"msg": m})
         elif u.path == "/lesson/state":
             with lock:
                 state["lesson"].update(b)
