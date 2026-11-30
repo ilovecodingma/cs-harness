@@ -72,6 +72,12 @@ def main():
         (APPDIR / "_mockups" / "wf.html").write_text('<body style="margin:0;background:#f4f1ea;font:30px sans-serif"><div style="display:flex;gap:24px;padding:40px"><div style="width:360px">' + "".join('<div style="border:4px dashed #555;height:110px;margin-bottom:20px;border-radius:14px"></div>' for _ in range(4)) + '</div><div style="flex:1;border:4px dashed #555;height:560px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#555">영상 자리</div></div></body>', encoding="utf-8")
         h("say.py", "와이어프레임은 상자만으로 그린 화면 배치도예요. 색·글씨보다 먼저 '무엇이 어디에 놓이나' 를 정합니다.", "--ask", "왜 상자로만 그려요?|버튼 위치는 언제 정해요?", "--pic", "_webtest/_mockups/wf.html")
         time.sleep(3); shot("w_say")
+        for a2 in (["need", "화면 표시"], ["key", "HTTP 요청·응답", "--need", "화면 표시", "--means", "브라우저가 서버에 파일을 요청하고 받는 통신", "--say", "이 페이지가 로드될 때 어떤 HTTP 요청이 오가는지 보여 줘", "--part", "files"],
+                   ["key", "렌더링", "--need", "화면 표시", "--means", "DOM 과 CSS 로 화면을 그리는 과정", "--say", "이 변경이 화면에 렌더링되지 않는 이유를 찾아 줘", "--part", "screen"],
+                   ["need", "클릭 시 영상 전환"], ["key", "이벤트 리스너", "--need", "클릭 시 영상 전환", "--means", "특정 이벤트가 발생하면 실행되도록 등록한 코드", "--say", "운동 카드에 클릭 이벤트 리스너를 추가해 줘", "--part", "events"],
+                   ["key", "상태(state)", "--need", "클릭 시 영상 전환", "--means", "프로그램이 현재 기억하고 있는 값", "--say", "선택한 운동을 상태로 저장해 줘", "--part", "memory"],
+                   ["need", "기록 공유", "--next"], ["key", "서버 · 데이터베이스", "--need", "기록 공유", "--means", "여러 사용자가 같은 데이터를 보게 하는 저장 구조", "--next"]):
+            h("ctx.py", *a2)
         print(h("run.py", "web", "workspace/_webtest"))
         time.sleep(8); shot("w_00_load")
         print(h("poke.py", "click", "런지"))

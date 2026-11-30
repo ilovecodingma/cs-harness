@@ -28,7 +28,7 @@ def empty_feature_part():
     return {"limits": [], "problems": [], "options": [], "decision": None, "experiments": [], "verify": None}
 
 
-ctx = {"service": "", "map": [], "concepts": [], "goal": None, "feature": None, "success": "", "seq": 0, "history": [], **empty_feature_part()}
+ctx = {"service": "", "needs": [], "keys": [], "map": [], "concepts": [], "goal": None, "feature": None, "success": "", "seq": 0, "history": [], **empty_feature_part()}
 
 # ---------- 시스템 구조: Claude 가 선언한 구성 요소와 연결. 실행 중 강조는 실제 관측 이벤트로 ----------
 arch = {"nodes": {}, "links": []}
@@ -80,6 +80,16 @@ def ctx_apply(b):
     with lock:
         if k == "service":
             ctx["service"] = text
+        elif k == "need":                # 키워드 노드 맵: 요구사항 줄
+            if text not in [n["text"] for n in ctx.setdefault("needs", [])]:
+                ctx["needs"].append({"text": text, "next": bool(b.get("next"))})
+        elif k == "key":                 # 키워드 노드 맵: 요구사항을 맡는 기술 키워드
+            need = b.get("need") or ((ctx.get("needs") or [{}])[-1].get("text", ""))
+            if need and need not in [n["text"] for n in ctx.setdefault("needs", [])]:
+                ctx["needs"].append({"text": need, "next": bool(b.get("next"))})
+            ks = [x for x in ctx.setdefault("keys", []) if x["term"] != text]
+            ks.append({"term": text, "need": need, "means": b.get("means", ""), "say": b.get("say", ""), "part": b.get("part", ""), "next": bool(b.get("next")), "ts": now()})
+            ctx["keys"] = ks
         elif k == "map":                 # 수업의 지도 표: 원하는 일 ↔ 맡는 부품
             m = [r for r in ctx.setdefault("map", []) if r["want"] != text]
             m.append({"want": text, "part": b.get("part", ""), "seen": b.get("seen", "")})
@@ -120,7 +130,7 @@ def ctx_apply(b):
         snap = json.loads(json.dumps(ctx))
     if k != "show":
         ctx_save()
-        add_event("CONTEXT", {"kind": k, "text": text, **{x: b[x] for x in ("pro", "con", "why", "exp_kind", "result", "means", "stage", "part", "seen") if b.get(x)}})
+        add_event("CONTEXT", {"kind": k, "text": text, **{x: b[x] for x in ("pro", "con", "why", "exp_kind", "result", "means", "stage", "part", "seen", "need", "say", "next") if b.get(x)}})
     return snap
 
 

@@ -249,6 +249,27 @@ body.web #fsteps{display:block}
 #chat .m.s::before{content:"🙋 학생  ";font-size:13px;font-weight:800}
 #chat .m.t.old{opacity:.6;font-size:16px}
 #bubble{max-height:220px!important}
+
+/* 키워드 노드 맵: 목적 → 요구사항(기능) → 기술 키워드 */
+#kmap{display:none;flex:1;min-height:0;overflow:auto;padding:6px 4px}
+body.keys #kmap{display:block}body.keys #flowbox,body.keys #lmap{display:none!important}
+#kmap .root{display:inline-block;font-size:21px;font-weight:900;padding:10px 18px;border-radius:14px;background:var(--acbg);border:2px solid var(--ac);margin-bottom:10px}
+#kmap .row{display:grid;grid-template-columns:230px 30px minmax(0,1fr);align-items:center;margin:0 0 12px 22px;position:relative}
+#kmap .row::before{content:"";position:absolute;left:-14px;top:-12px;bottom:50%;border-left:2px solid #3a4356;border-bottom:2px solid #3a4356;width:12px;border-bottom-left-radius:8px}
+#kmap .need{font-size:17px;font-weight:800;padding:9px 12px;border-radius:12px;background:var(--pn2);border:2px solid #3a4356}
+#kmap .row.next{opacity:.5}#kmap .row.next .need::before{content:"다음 차시 · ";color:var(--mu);font-weight:600}
+#kmap .ar{text-align:center;color:var(--mu);font-size:20px}
+#kmap .chips{display:flex;flex-wrap:wrap;gap:8px}
+#kmap .kc{cursor:pointer;padding:7px 12px;border-radius:12px;border:2px solid #3a4356;background:#1b2130;min-width:120px;max-width:260px;transition:border-color .3s,background .3s,box-shadow .3s}
+#kmap .kc b{display:block;font-size:17px;color:#eef2f8}#kmap .kc i{display:block;font-style:normal;font-size:13px;color:var(--mu);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kmap .kc .ms{display:block;font-size:13px;color:var(--ok);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kmap .kc .ms:empty{display:none}
+#kmap .kc.new{animation:pop .7s ease;border-color:var(--ac)}@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:none;opacity:1}}
+#kmap .kc.on{border-color:var(--ok);background:var(--okbg);box-shadow:0 0 0 4px rgba(67,196,134,.18)}
+#kmap .kc:hover{border-color:var(--wa)}
+#kpop{display:none;position:fixed;z-index:28;width:min(560px,80vw);background:#141925;border:2px solid var(--wa);border-radius:16px;padding:16px 18px;box-shadow:0 14px 50px rgba(0,0,0,.55)}
+#kpop.open{display:block}#kpop .t{font-size:24px;font-weight:900}#kpop .m{font-size:17px;margin:6px 0 10px;line-height:1.5}
+#kpop .say{font-size:17px;background:#0b0e14;border:1px dashed var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:10px}#kpop .say::before{content:"Claude 에게 이렇게 말하세요";display:block;font-size:12.5px;color:var(--ac);font-weight:800;margin-bottom:3px}
+#kpop .bt{display:flex;gap:8px;justify-content:flex-end}#kpop button{font-size:15px}
 </style>
 </head>
 <body>
@@ -290,7 +311,7 @@ body.web #fsteps{display:block}
     <div id="appph">화면 준비 중</div>
     <div id="appwrap" style="display:none"><iframe id="app" title="실제 서비스 화면"></iframe></div></div>
   <div class="panel" id="pFlow"><div class="ptitle"><b>시스템 동작 흐름</b><span id="flowsub"></span></div>
-    <div id="flowbox"><svg id="svg"></svg><div id="flownote">숫자 = 실제로 잰 값</div></div><ol id="story"></ol><ol id="fsteps"></ol><div id="lmap"></div><div id="pipe"><div class="row"><div class="stg" id="sg0"><div class="no">① 누른 것 · 알림</div><div class="h">이벤트</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg1"><div class="no">② 실행된 함수</div><div class="h">받은 값(파라미터)</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg2"><div class="no">③ 바뀐 값</div><div class="h">상태 변수</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg3"><div class="no">④ 바뀐 화면</div><div class="h">화면 요소</div><div class="v">—</div><div class="c"></div></div></div><div id="pcode"></div></div></div>
+    <div id="kmap"></div><div id="flowbox"><svg id="svg"></svg><div id="flownote">숫자 = 실제로 잰 값</div></div><ol id="story"></ol><ol id="fsteps"></ol><div id="lmap"></div><div id="pipe"><div class="row"><div class="stg" id="sg0"><div class="no">① 누른 것 · 알림</div><div class="h">이벤트</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg1"><div class="no">② 실행된 함수</div><div class="h">받은 값(파라미터)</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg2"><div class="no">③ 바뀐 값</div><div class="h">상태 변수</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg3"><div class="no">④ 바뀐 화면</div><div class="h">화면 요소</div><div class="v">—</div><div class="c"></div></div></div><div id="pcode"></div></div></div>
   <div class="panel" id="pCode"><div class="ptitle" id="codeh"><b>코드</b></div><div id="bar"></div><div class="pbody" id="codeb"></div></div>
   <div class="panel" id="pParams"><div class="ptitle"><b>파라미터와 반환값</b><span id="ptrace"></span></div><div class="pbody" id="sparams"></div></div>
   <div class="panel" id="pError"><div class="ptitle"><b style="color:var(--er)">오류</b><span id="errwhere"></span></div><div class="pbody" id="errbox"></div></div>
@@ -312,6 +333,7 @@ body.web #fsteps{display:block}
     <div id="qrow"><textarea id="qtext" placeholder="궁금한 걸 쓰고 Enter"></textarea><button id="qsend">질문</button></div></div>
 </div>
 
+<div id="kpop"><div class="t" id="kpt"></div><div class="m" id="kpm"></div><div class="say" id="kps"></div><div class="bt"><button id="kpcopy">말 복사</button><button id="kpask">이 키워드로 질문</button><button id="kpx">닫기</button></div></div>
 <div id="gate"><div><div class="gk">Claude 가 다음에 할 일</div><div class="gw" id="gw"></div></div><button id="ggo">다음 ▶</button></div>
 <div id="cback"></div><div id="choice"><div class="ck">🙋 Claude 가 묻습니다 — 고르신 대로 진행합니다</div><div class="cq" id="cq"></div><div class="cw" id="cw"></div><div class="opts" id="copts"></div><div class="free"><input id="cfree" placeholder="다른 생각이 있으면 직접 쓰세요 (Enter)"></div><div class="done" id="cdone"></div></div>
 <div id="tabs">
@@ -375,7 +397,7 @@ $('qsend').onclick=ask;
 let detailPinned=false,detailT=null,LASTPROB=null;
 $('pmore').onclick=()=>{detailPinned=!$('pdetail').classList.contains('open');$('pdetail').classList.toggle('open',detailPinned);$('pmore').textContent=detailPinned?'접기 ▴':'자세히 ▾'};
 function peekDetail(){if(detailPinned)return;$('pdetail').classList.add('open');clearTimeout(detailT);detailT=setTimeout(()=>{if(!detailPinned)$('pdetail').classList.remove('open')},9000/S.speed)}
-function drawCtx(c,hot){CTX=c||{};drawMap(c||{});
+function drawCtx(c,hot){CTX=c||{};drawMap(c||{});drawKeys(c||{});
   const goal=c.goal?c.goal.text:'',feat=c.feature?c.feature.text:'',prob=c.verify?null:(LASTPROB&&[...(c.problems||[]),...(c.limits||[])].includes(LASTPROB)?LASTPROB:((c.limits||[]).slice(-1)[0]||(c.problems||[]).slice(-1)[0]));
   // 무엇을 만드는가: 서비스 이름·설명, 지금까지 만든 기능 → 지금 만드는 기능
   const [sn,...sd]=String(c.service||'').split(/\s+[—-]\s+/);$('svcname').textContent=sn||'—';$('svcdesc').textContent=sd.join(' — ');
@@ -700,7 +722,7 @@ async function codeBox(f,line,cap){const ls=(await fileText(f)).split('\n');if(!
 
 /* ===== 브라우저 부품의 실측 값 (모두 실제 이벤트에서) ===== */
 const WL={};let NETN=0,NETB=0;const CHUNK={};let MEMHAD=false;
-function wl(kind,i,text){WL[kind]=WL[kind]||[];if(WL[kind][i]===text)return;WL[kind][i]=text;const id=nodeOfKind(kind);if(!id)return;const el=$(`wl-${id}-${i}`);if(el){el.textContent=fitW(text,i?14:16,NWc-30)}}
+function wl(kind,i,text){WL[kind]=WL[kind]||[];if(WL[kind][i]===text)return;WL[kind][i]=text;if(i===0)keyMeasure(kind,text);const id=nodeOfKind(kind);if(!id)return;const el=$(`wl-${id}-${i}`);if(el){el.textContent=fitW(text,i?14:16,NWc-30)}}
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 function niceName(d){return d.text?`「${short_(d.text,10)}」`:d.target}
 function webMeasure(e){const d=e.data||{};
@@ -722,11 +744,11 @@ function fs(html,meas){$('fsteps').querySelectorAll('li.cur').forEach(x=>x.class
 function fsSum(t){const li=document.createElement('li');li.className='sum fade';li.textContent='→ '+t;$('fsteps').querySelectorAll('li.cur').forEach(x=>x.classList.remove('cur'));$('fsteps').appendChild(li)}
 async function replayB(t){curTrace=t;drawParams();lastNode=null;show('service');setLive(null);
   const K=k=>nodeOfKind(k),te=TEND[t]||{},ev=TR[t]||[];const ue=ev.find(e=>e.type==='DOM_EVENT');const path=[];
-  const hop=async(a,b,txt)=>{if(K(a)&&K(b))await flyChip(K(a),K(b),txt);if(K(b))light(K(b));await dwell(1.4)};
+  const hop=async(a,b,txt)=>{keyLight(b);if(K(a)&&K(b)&&!KEYMODE)await flyChip(K(a),K(b),txt);if(K(b))light(K(b));await dwell(1.4)};
   const who=ue?(ue.data.media?'영상':ue.data.by==='사용자'?'내가':'Claude 가'):'';
   fsReset(ue?(ue.data.media?`재생 중 처리 흐름`:`「${short_(ue.data.text||ue.data.target,12)}」 클릭 후 처리 흐름`):te.timer?'타이머(setInterval) 처리 흐름':'페이지 로드 처리 흐름');
   focusOn('service');if(ue&&!ue.data.media)flashApp(ue.data.sel,'누른 곳','#6ea8fe');await dwell(1.2);focusOn('flow');
-  if(ue&&ue.data.media){fs(`video 요소가 <b>timeupdate 이벤트</b> 발생 (재생 위치 <b>${ue.data.media.currentTime}초</b>)`,`초당 ${ue.data.rate}번`);light(K('video'));await hop('video','events',`${ue.data.media.currentTime}초`);path.push('timeupdate')}
+  if(ue)keyLight(ue.data.media?'video':'events');if(ue&&ue.data.media){fs(`video 요소가 <b>timeupdate 이벤트</b> 발생 (재생 위치 <b>${ue.data.media.currentTime}초</b>)`,`초당 ${ue.data.rate}번`);light(K('video'));await hop('video','events',`${ue.data.media.currentTime}초`);path.push('timeupdate')}
   else if(ue){fs(`<b>클릭 이벤트</b> 발생 → 이벤트 루프가 리스너 실행`,`${ue.data.waited}ms 만에 처리`);light(K('events'));await dwell(1.6);path.push('클릭 이벤트')}
   else if(te.timer){fs(`<b>setInterval</b> 콜백 실행 — 설정 ${te.timer.ms/1000}초, 실제 간격은 오차가 있음`,`실제 ${(te.timer.gap/1000).toFixed(3)}초`);light(K('events'));await dwell(1.6);path.push('setInterval')}
   const st=ev.filter(e=>e.type==='STATE'&&!/^[A-Z_]+$/.test(e.data.name));
@@ -738,8 +760,25 @@ async function replayB(t){curTrace=t;drawParams();lastNode=null;show('service');
     focusOn('service');dc.slice(0,3).forEach((e,i)=>setTimeout(()=>flashApp(e.data.sel,'바뀐 곳','#43c486'),i*250));await dwell(1.8);focusOn('flow')}
   const er=ev.find(e=>e.type==='ERROR');if(er){fs(`<span style="color:var(--er)">런타임 오류: ${esc(short_(er.data.message||'',40))}</span>`);showError(er)}
   if(path.length>1)fsSum(`처리 순서: ${path.join(' → ')} (단일 스레드에서 순차 실행)`);
-  await dwell(2.2);document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'));focusOn(null)}
+  await dwell(2.2);document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'));document.querySelectorAll('#kmap .kc.on').forEach(x=>x.classList.remove('on'));focusOn(null)}
 function liveTrace(t){}
+
+
+/* ===== 키워드 노드 맵 ===== */
+let KEYMODE=false,KSEEN=new Set(),KCUR=null;
+function drawKeys(c){const ks=c.keys||[],ns=c.needs||[];KEYMODE=ks.length>0||ns.length>0;document.body.classList.toggle('keys',KEYMODE);if(!KEYMODE)return;
+  const svc=String(c.service||'').split(/\s+[—-]\s+/)[0]||'서비스';
+  $('kmap').innerHTML=`<div class="root">${esc(svc)}</div>`+ns.map(n=>`<div class="row${n.next?' next':''}"><div class="need">${esc(n.text)}</div><div class="ar">→</div><div class="chips">${ks.filter(k=>k.need===n.text).map(k=>`<div class="kc${KSEEN.has(k.term)?'':' new'}" data-term="${esc(k.term)}" data-part="${esc(k.part||'')}"><b>${esc(k.term)}</b><i>${esc(k.means||'')}</i><span class="ms" data-ms="${esc(k.part||'')}">${esc(k.part&&WL[k.part]?(WL[k.part][0]||''):'')}</span></div>`).join('')}</div></div>`).join('');
+  ks.forEach(k=>KSEEN.add(k.term));
+  $('flowsub').textContent=`키워드 ${ks.length}개`;document.querySelector('#pFlow .ptitle b').textContent='요구사항 → 기술 키워드';
+  $('kmap').querySelectorAll('.kc').forEach(el=>el.onclick=ev=>{const k=ks.find(x=>x.term===el.dataset.term);if(!k)return;KCUR=k;$('kpt').textContent=k.term;$('kpm').textContent=k.means||'';$('kps').textContent=k.say||'';$('kps').style.display=k.say?'':'none';
+    const r=el.getBoundingClientRect(),P=$('kpop');P.classList.add('open');P.style.left=Math.min(innerWidth-P.offsetWidth-16,Math.max(16,r.left))+'px';P.style.top=Math.min(innerHeight-P.offsetHeight-16,r.bottom+8)+'px'});
+  const nw=$('kmap').querySelector('.kc.new');if(nw)nw.scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('kpx').onclick=()=>$('kpop').classList.remove('open');
+$('kpcopy').onclick=()=>{if(KCUR&&KCUR.say)navigator.clipboard?.writeText(KCUR.say).catch(()=>{});$('kpop').classList.remove('open')};
+$('kpask').onclick=async()=>{if(!KCUR)return;await post('/ask',{text:`「${KCUR.term}」 이 지금 이 서비스에서 실제로 어떻게 동작하는지 보여 줘`,selected:{type:'키워드',label:KCUR.term,means:KCUR.means}});$('kpop').classList.remove('open');refresh()};
+function keyLight(kind){if(!KEYMODE||!kind)return;document.querySelectorAll('#kmap .kc.on').forEach(x=>x.classList.remove('on'));document.querySelectorAll(`#kmap .kc[data-part="${CSS.escape(kind)}"]`).forEach(x=>x.classList.add('on'))}
+function keyMeasure(kind,text){if(!KEYMODE)return;document.querySelectorAll(`#kmap .ms[data-ms="${CSS.escape(kind)}"]`).forEach(x=>x.textContent=text)}
 
 /* ===== 서랍 ===== */
 let drawerTab=null;
@@ -774,7 +813,7 @@ $('reloadBtn').onclick=()=>{try{$('app').contentWindow.location.reload()}catch(_
 function focusOn(area,ms){if(!WEBISH())return;document.body.classList.remove('f-say','f-service','f-flow');if(area)document.body.classList.add('f-'+area);clearTimeout(focusT);if(ms)focusT=setTimeout(()=>document.body.classList.remove('f-'+area),ms)}
 let talkT=null;
 function sayPic(pic){const b=$('bpic');b.innerHTML='';if(!pic)return;j('/file?path='+encodeURIComponent(pic)).then(f=>{if(!f.text)return;const fr=document.createElement('iframe');fr.setAttribute('sandbox','');fr.srcdoc=f.text;b.appendChild(fr);b.insertAdjacentHTML('beforeend','<span class="tag">원리 그림</span>');fr.style.transform=`scale(${b.clientWidth/1280})`}).catch(()=>{})}
-function say(text,q,ts,asks,pic){if(!e_backlog_)focusOn('say',Math.max(3000,String(text).length*90));if(!q){sayPic(pic);const c=$('cchar');c.classList.add('talk');clearTimeout(talkT);talkT=setTimeout(()=>c.classList.remove('talk'),Math.min(4500,400+String(text).length*55))}$('casks').innerHTML=(asks||[]).map(a=>`<button>${esc(a)}</button>`).join('');$('casks').querySelectorAll('button').forEach(b=>b.onclick=async()=>{await post('/ask',{text:b.textContent,selected:SEL});$('casks').innerHTML='';refresh()});{const ch=$('chat');ch.querySelectorAll('.m.t').forEach(x=>x.classList.add('old'));const m=document.createElement('div');m.className='m '+(q?'s':'t');m.textContent=text;ch.appendChild(m);while(ch.children.length>12)ch.firstChild.remove();ch.scrollTop=ch.scrollHeight}
+function say(text,q,ts,asks,pic){if(!e_backlog_)focusOn('say',Math.max(3000,String(text).length*90));if(!q){sayPic(pic);const c=$('cchar');c.classList.add('talk');clearTimeout(talkT);talkT=setTimeout(()=>c.classList.remove('talk'),Math.min(4500,400+String(text).length*55))}$('casks').innerHTML=(asks||[]).map(a=>`<button>${esc(a)}</button>`).join('');$('casks').querySelectorAll('button').forEach(b=>b.onclick=async()=>{await post('/ask',{text:b.textContent,selected:SEL});$('casks').innerHTML='';refresh()});{const ch=$('chat'),lm=ch.lastElementChild;if(!(lm&&lm.textContent===String(text)&&lm.classList.contains(q?'s':'t'))){ch.querySelectorAll('.m.t').forEach(x=>x.classList.add('old'));const m=document.createElement('div');m.className='m '+(q?'s':'t');m.textContent=text;ch.appendChild(m);while(ch.children.length>12)ch.firstChild.remove();ch.scrollTop=ch.scrollHeight}}
   if(nh===0)$('histb').innerHTML='';$('histb').insertAdjacentHTML('beforeend',`<div class="hist ${q?'q':''}"><small>${new Date((ts||Date.now()/1000)*1000).toLocaleTimeString()}</small>${q?'🙋 ':''}${esc(text)}</div>`);$('cnt-h').textContent=++nh}
 $('histBtn').onclick=()=>openDrawer('hist');
 

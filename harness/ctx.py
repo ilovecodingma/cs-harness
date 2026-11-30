@@ -19,13 +19,16 @@
                                    ← 목적·기능 범위·부품(기술) 선택은 혼자 정하지 않고 사람에게 묻는다. 답할 때까지 기다렸다가 고른 답을 출력
   python harness/ctx.py wait       ← 답을 아직 못 받았으면 다시 기다리기
   python harness/ctx.py map "원하는 일" --part "맡는 부품" --seen "실제로 본 것(실측)"   ← 수업의 지도 표에 한 줄(학습자가 고른 뒤)
+  python harness/ctx.py need "요구사항(기능)"                                     ← 키워드 노드 맵에 요구사항 줄 하나
+  python harness/ctx.py key  "키워드" --need "요구사항" --means "한 줄 뜻" --say "Claude 에게 이렇게 말하세요" [--part events|memory|screen|video|files|browserstore] [--next]
+                                   ← 그 요구사항을 맡는 기술 키워드 노드 하나(--part 를 주면 실측값이 노드에 붙는다, --next 는 다음 차시 예고)
   python harness/ctx.py show
 """
 import json, os, sys, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
-KINDS = ("map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
+KINDS = ("need", "key", "map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
 
 
 def studio_port():
@@ -87,6 +90,15 @@ def main():
     body = {"kind": kind}
     if kind == "option":
         body.update(pro=flag(args, "--pro"), con=flag(args, "--con"))
+    elif kind == "key":
+        body.update(need=flag(args, "--need"), means=flag(args, "--means"), say=flag(args, "--say"), part=flag(args, "--part"))
+        if "--next" in args:
+            args.remove("--next")
+            body["next"] = True
+    elif kind == "need":
+        if "--next" in args:
+            args.remove("--next")
+            body["next"] = True
     elif kind == "map":
         body.update(part=flag(args, "--part"), seen=flag(args, "--seen"))
     elif kind == "concept":
