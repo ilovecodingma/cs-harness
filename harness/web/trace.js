@@ -233,6 +233,7 @@
     return { ok: true, text: (box.innerText || '').replace(/\n{2,}/g, '\n').slice(0, 1500), state: snapshot(), media: [...document.querySelectorAll('video,audio')].map(media), happened: recent.filter(x => x.t >= t0).map(x => x.s) };
   }
   nat.setInterval(async () => {
+    if (window.top === window) return;          // Claude 의 조작(poke)은 Studio 미리보기 화면에서만 받는다. 실제 브라우저 창은 사람이 직접 쓰는 곳
     let c; try { c = (await (await nat.fetch('/__cs/next')).json()).cmd; } catch (_) { return; }
     if (!c) return;
     let r; try { r = await run(c); } catch (e) { r = { ok: false, error: String(e) }; }

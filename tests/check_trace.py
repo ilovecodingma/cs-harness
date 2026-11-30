@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 WS = ROOT / "workspace"
 RUN = pathlib.Path(tempfile.mkdtemp(prefix="cs_trace_"))
 ENV = {k: v for k, v in os.environ.items() if k != "CS_STUDIO_PORT"}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_AUTO_ACK="1")
+ENV.update(CS_OPEN_BROWSER="0", CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_AUTO_ACK="1")
 APP = WS / "_trace_app.py"
 res = []
 

@@ -8,7 +8,7 @@ WS = ROOT / "workspace"
 import tempfile
 RUN = pathlib.Path(tempfile.mkdtemp(prefix="cs_gate_"))
 ENV = {k: v for k, v in os.environ.items() if k != "CS_STUDIO_PORT"}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_AUTO_ACK="1")
+ENV.update(CS_OPEN_BROWSER="0", CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_AUTO_ACK="1")
 BASE = None
 results = []
 

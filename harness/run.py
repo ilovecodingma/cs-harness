@@ -108,7 +108,11 @@ def web(args):
     PIDF.write_text(json.dumps({"pid": p.pid, "script": "(web) " + (d.relative_to(WS).as_posix() if d != WS else "."), "started": time.time()}), encoding="utf-8")
     for _ in range(100):
         if URLF.exists():
-            print(f"브라우저 프로그램 시작 (pid {p.pid})  주소 {URLF.read_text().strip()}  — Studio '실제 서비스' 화면에 열립니다.")
+            url = URLF.read_text().strip()
+            print(f"브라우저 프로그램 시작 (pid {p.pid})  주소 {url}  — Studio '실제 서비스' 화면과 실제 웹 브라우저에 열립니다.")
+            if os.environ.get("CS_OPEN_BROWSER", "1") != "0":     # 미리보기만이 아니라 실제 브라우저에서도 같은 주소로
+                import webbrowser
+                webbrowser.open_new(url)
             return 0
         if p.poll() is not None:
             print(open(RUN / "app.log", encoding="utf-8", errors="replace").read()[-2000:])

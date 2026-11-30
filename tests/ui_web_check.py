@@ -10,7 +10,7 @@ RUN = pathlib.Path(tempfile.mkdtemp(prefix="cs_web_"))
 SHOT = pathlib.Path(sys.argv[1]); SHOT.mkdir(parents=True, exist_ok=True)
 APPDIR = ROOT / "workspace" / "_webtest"
 ENV = {k: v for k, v in os.environ.items() if k not in ("CS_STUDIO_PORT", "CS_AUTO_ACK")}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1")
+ENV.update(CS_OPEN_BROWSER="0", CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1")
 PY = [sys.executable, "-X", "utf8"]
 
 
