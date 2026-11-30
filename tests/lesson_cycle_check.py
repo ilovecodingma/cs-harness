@@ -61,12 +61,24 @@ def main():
                 pg = br.new_page(viewport={"width": 1916, "height": 1000})
             pg.goto(base + "/lesson.html")
             rec = None
-            if REC:
+            if REC:                                   # 오른쪽 모니터 전체 화면 강제 + 녹화 전 확인(다른 창이 보이면 녹화하지 않음)
+                from PIL import ImageGrab
+                cdp = pg.context.new_cdp_session(pg)
+                wid = cdp.send("Browser.getWindowForTarget")["windowId"]
+                cdp.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "normal"}})
+                cdp.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"left": 1920, "top": 0, "width": 1920, "height": 1080}})
+                cdp.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "fullscreen"}})
                 time.sleep(3)
+                im = ImageGrab.grab(bbox=(1920, 0, 3840, 1080), all_screens=True)
+                im.save(SHOT / "preflight.png")
+                top, bot = im.getpixel((960, 6)), im.getpixel((960, 1074))
+                if sum(top) < 740 or abs(bot[0] - 0xee) > 12 or abs(bot[2] - 0xf6) > 12:
+                    raise SystemExit(f"오른쪽 모니터가 수업 화면만으로 채워지지 않아 녹화하지 않음(top={top}, bottom={bot})")
                 rec = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-f", "gdigrab", "-framerate", "15", "-offset_x", "1920", "-offset_y", "0",
                                         "-video_size", "1920x1080", "-draw_mouse", "0", "-i", "desktop", "-c:v", "libx264", "-preset", "ultrafast",
                                         "-crf", "18", "-pix_fmt", "yuv420p", REC], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=open(SHOT / "ffmpeg.log", "w"))
                 REC_T0[0] = time.time() + 0.4
+                globals().setdefault("RECS", []).append(rec)
             subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "harness" / "run.py"), "web", "workspace"], env=ENV, cwd=ROOT, capture_output=True)
             tutor = subprocess.Popen(["claude", "-p", tutor_prompt(), "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Bash(python:*)", "--max-turns", "400"],
                                      cwd=ROOT, env=ENV, stdout=open(SHOT / "claude.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT, shell=(os.name == "nt"))

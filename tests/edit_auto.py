@@ -9,6 +9,23 @@ src, mk, dst = sys.argv[1:4]
 SPEED = float(sys.argv[4]) if len(sys.argv) > 4 else 10.0
 _h, _m, _s = subprocess.run([FF, "-i", src], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr.split("Duration: ")[1].split(",")[0].split(":")
 dur = int(_h) * 3600 + int(_m) * 60 + float(_s)
+# 개인 화면 보호: 녹화 전 구간이 수업 화면(흰 상단 막대 · 연회색 배경)인지 1초마다 검사, 아니면 편집·업로드 중단
+import glob
+from PIL import Image
+chk = pathlib.Path(tempfile.mkdtemp(prefix="recchk_"))
+subprocess.run([FF, "-loglevel", "error", "-i", src, "-vf", "fps=1", str(chk / "%05d.png")], check=True)
+badf = []
+for f in sorted(glob.glob(str(chk / "*.png"))):
+    im = Image.open(f).convert("RGB")
+    w, h = im.size
+    top, bot = im.getpixel((w // 2, 6)), im.getpixel((w // 2, h - 6))
+    near = lambda c, ref, tol: all(abs(c[i] - ref[i]) <= tol for i in range(3))
+    normal = near(top, (255, 255, 255), 14) and near(bot, (238, 241, 246), 14)
+    roadmap = near(top, (171, 172, 176), 14) and 380 <= sum(bot) <= 520 and bot[2] > bot[0]      # 로드맵 열림(반투명 덮개)
+    if not (normal or roadmap):
+        badf.append(pathlib.Path(f).stem)
+if badf:
+    sys.exit(f"수업 화면이 아닌 프레임 {len(badf)}개(초): {badf[:10]} — 편집 중단")
 fast = sorted((max(0, a), min(dur, b)) for a, b in json.loads(pathlib.Path(mk).read_text(encoding="utf-8"))["build"] if b - a > 4)
 segs, cur = [], 0.0
 for a, b in fast:
