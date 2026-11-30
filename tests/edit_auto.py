@@ -40,7 +40,7 @@ parts = []
 for k, (a, b, s) in enumerate(segs):
     f = f"[0:v]trim={a:.3f}:{b:.3f},setpts=(PTS-STARTPTS)/{s}"
     if s > 1:
-        f += (f",drawtext=fontfile='{FONT}':text='빨리 감기 ×{int(s)} · Claude 구현 중':x=w-tw-40:y=86:fontsize=28:fontcolor=white:"
+        f += (f",drawtext=fontfile='{FONT}':text='빨리 감기 ×{int(s)} · Claude 작업 중':x=w-tw-40:y=86:fontsize=28:fontcolor=white:"
               "box=1:boxcolor=0x4f6bff@0.9:boxborderw=12")
     parts.append(f + f"[v{k}]")
 fc = ";".join(parts) + ";" + "".join(f"[v{k}]" for k in range(len(segs))) + f"concat=n={len(segs)}:v=1[v]"
