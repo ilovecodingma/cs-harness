@@ -61,9 +61,12 @@ def main():
                   ["link", "files", "screen", "HTML·CSS"], ["link", "files", "video", "영상 조각"], ["link", "events", "memory", "고른 운동"],
                   ["link", "memory", "screen", "다시 그림"], ["link", "video", "events", "재생 시간"], ["link", "memory", "video", "영상 바꿈"]):
             h("arch.py", *a)
+        (APPDIR / "_mockups").mkdir(exist_ok=True)
+        (APPDIR / "_mockups" / "a.html").write_text('<body style="margin:0;background:#0d1117;font:28px sans-serif;color:#fff"><div style="display:flex;gap:20px;padding:30px"><div style="width:380px">' + "".join(f'<div style="background:#1f2937;border-radius:16px;padding:22px;margin-bottom:14px">{t}</div>' for t in ("런지", "요가", "팔굽혀펴기", "배틀 로프")) + '</div><div style="flex:1;height:620px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:20px"></div></div></body>', encoding="utf-8")
+        (APPDIR / "_mockups" / "b.html").write_text('<body style="margin:0;background:#0d1117;font:28px sans-serif;color:#fff"><div style="padding:30px;text-align:center"><div style="font-size:160px;margin-top:150px">00:30</div><div style="margin-top:30px;color:#9ca3af">운동 타이머</div></div></body>', encoding="utf-8")
         c = http(base, "/choice", {"question": "첫 화면에서 먼저 되게 할 것은?", "why": "한 번에 하나씩 만들어야 실제로 확인할 수 있어서",
-                                   "options": [{"text": "운동 고르고 바로 보기", "pro": "가장 빨리 써 볼 수 있음", "con": "시간 재기는 나중"},
-                                               {"text": "운동 타이머부터", "pro": "운동 시간을 관리", "con": "따라 할 영상이 아직 없음"}]})
+                                   "options": [{"text": "운동 고르고 바로 보기", "pro": "가장 빨리 써 볼 수 있음", "con": "시간 재기는 나중", "img": "_webtest/_mockups/a.html"},
+                                               {"text": "운동 타이머부터", "pro": "운동 시간을 관리", "con": "따라 할 영상이 아직 없음", "img": "_webtest/_mockups/b.html"}]})
         time.sleep(2.5); shot("w_choice")
         http(base, "/choice/answer", {"id": c["id"], "answer": "운동 고르고 바로 보기"})
         print(h("run.py", "web", "workspace/_webtest"))

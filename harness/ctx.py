@@ -15,7 +15,7 @@
   python harness/ctx.py verify   pass|fail "처음 목적을 달성했는지와 근거"
   python harness/ctx.py concept  "개념 이름" --means "한 줄 뜻(쉬운 말)" --why "지금 이 기능에 왜 필요한지" [--stage event|function|state|screen|page]
                                    ← 기능이 그 개념을 필요로 하는 순간에. Studio 맨 위 '지금 배우는 것' 에 크게 뜬다
-  python harness/ctx.py ask "사람에게 물을 갈림길" --opt "안1::장점::단점" --opt "안2::장점::단점" [--why "왜 지금 정해야 하나"]
+  python harness/ctx.py ask "사람에게 물을 갈림길" --opt "안1::장점::단점[::_mockups/안1.html]" --opt "안2::장점::단점[::_mockups/안2.html]" [--why "왜 지금 정해야 하나"]
                                    ← 목적·기능 범위·부품(기술) 선택은 혼자 정하지 않고 사람에게 묻는다. 답할 때까지 기다렸다가 고른 답을 출력
   python harness/ctx.py wait       ← 답을 아직 못 받았으면 다시 기다리기
   python harness/ctx.py show
@@ -72,7 +72,8 @@ def main():
         while "--opt" in args:
             i = args.index("--opt")
             parts = (args[i + 1] if i + 1 < len(args) else "").split("::")
-            opts.append({"text": parts[0].strip(), "pro": (parts[1] if len(parts) > 1 else "").strip(), "con": (parts[2] if len(parts) > 2 else "").strip()})
+            opts.append({"text": parts[0].strip(), "pro": (parts[1] if len(parts) > 1 else "").strip(), "con": (parts[2] if len(parts) > 2 else "").strip(),
+                         "img": (parts[3] if len(parts) > 3 else "").strip().replace("\\", "/").removeprefix("workspace/")})
             del args[i:i + 2]
         q = " ".join(args).strip()
         if not q or len(opts) < 2:

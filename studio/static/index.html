@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CS Studio</title>
 <style>
-:root{--bg:#0f1218;--pn:#171b23;--pn2:#1d222c;--line:#262c38;--tx:#e6eaf1;--mu:#8e97a8;--ok:#43c486;--okbg:rgba(67,196,134,.15);--er:#ef6b6b;--erbg:rgba(239,107,107,.12);--wa:#e5b84b;--ac:#6ea8fe;--acbg:rgba(110,168,254,.14);--kw:#c792ea;--st:#e6c07b;--cm:#6a7385;--nu:#f78c6c;--split:56%;--drawer:44vh}
+:root{--bg:#0f1218;--pn:#171b23;--pn2:#1d222c;--line:#262c38;--tx:#eef2f8;--mu:#aab3c4;--ok:#43c486;--okbg:rgba(67,196,134,.15);--er:#ef6b6b;--erbg:rgba(239,107,107,.12);--wa:#e5b84b;--ac:#6ea8fe;--acbg:rgba(110,168,254,.14);--kw:#c792ea;--st:#e6c07b;--cm:#6a7385;--nu:#f78c6c;--split:56%;--drawer:44vh}
 @media (prefers-color-scheme:light){:root{--bg:#f1f3f7;--pn:#fff;--pn2:#f6f8fb;--line:#e2e6ee;--tx:#1a2130;--mu:#5f6878;--okbg:#ddf5e8;--erbg:#fde5e5;--acbg:#e5eeff;--ac:#2563d6;--kw:#7a3fbf;--st:#9a6a00;--cm:#8a93a3;--nu:#b34d1f}}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,"Malgun Gothic",sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;overflow:hidden}
@@ -169,18 +169,24 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 .sel{outline:2px solid var(--wa)!important;outline-offset:1px}
 @media (max-width:1100px){#stage{grid-template-columns:1fr;grid-auto-rows:minmax(300px,1fr);overflow:auto}#gutter{display:none}#claude{grid-template-columns:1fr}#ptitle{font-size:20px}#pdetail.open{grid-template-columns:1fr 1fr}}
 /* 갈림길: Claude 가 사람에게 묻는다 */
-#choice{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,86vw);z-index:30;background:var(--pn);border:3px solid var(--wa);border-radius:20px;padding:22px 26px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+#cback{display:none;position:fixed;inset:0;background:rgba(5,7,12,.82);z-index:29}#cback.open{display:block}
+#choice{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1500px,92vw);max-height:92vh;overflow:auto;z-index:30;background:#141925;border:3px solid var(--wa);border-radius:22px;padding:26px 30px;box-shadow:0 20px 80px rgba(0,0,0,.6);color:#eef2f8}
 #choice.open{display:block;animation:fade .35s ease}
-#choice .ck{font-size:14px;font-weight:800;color:var(--wa)}
-#choice .cq{font-size:26px;font-weight:900;margin:4px 0 2px;line-height:1.35}
-#choice .cw{font-size:15px;color:var(--mu);margin-bottom:14px}
-#choice .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-#choice .op{text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--pn2);cursor:pointer;font:inherit;color:var(--tx)}
-#choice .op:hover{border-color:var(--wa);background:var(--acbg)}
-#choice .op b{display:block;font-size:19px;margin-bottom:6px}
-#choice .op .pro{display:block;font-size:14px}#choice .op .con{display:block;font-size:14px}
-#choice .free{display:flex;gap:8px;margin-top:12px}#choice .free input{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px}
-#choice .done{font-size:22px;font-weight:800;color:var(--ok);margin-top:10px}
+#choice .ck{font-size:17px;font-weight:800;color:var(--wa)}
+#choice .cq{font-size:34px;font-weight:900;margin:6px 0 4px;line-height:1.3}
+#choice .cw{font-size:19px;color:#b9c2d3;margin-bottom:18px}
+#choice .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+#choice .op{text-align:left;padding:16px 18px;border-radius:16px;border:2px solid #2e3647;background:#1b2130;cursor:pointer;font:inherit;color:#eef2f8;display:flex;flex-direction:column;gap:8px}
+#choice .op:hover{border-color:var(--wa);background:#232b3d}
+#choice .op .no{font-size:15px;font-weight:800;color:var(--wa)}
+#choice .op b{font-size:25px;line-height:1.3}
+#choice .op .pv{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0b0e14;border:1px solid #2e3647}
+#choice .op .pv iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+#choice .op .pv .tag{position:absolute;right:8px;bottom:8px;font-size:13px;background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:6px}
+#choice .op .pc{font-size:19px;line-height:1.45}#choice .op .pc i{font-style:normal;font-weight:800;margin-right:6px}
+#choice .op .pc.p i{color:#57d68d}#choice .op .pc.c i{color:#ff8a8a}
+#choice .free{display:flex;gap:8px;margin-top:16px}#choice .free input{flex:1;background:#0b0e14;color:#eef2f8;border:2px solid #2e3647;border-radius:12px;padding:12px 14px;font:inherit;font-size:19px}
+#choice .done{font-size:26px;font-weight:800;color:var(--ok);margin-top:12px}
 </style>
 </head>
 <body>
@@ -233,7 +239,7 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
     <div id="qrow"><textarea id="qtext" placeholder="궁금한 내용을 질문하세요. (Ctrl+Enter)"></textarea><button id="qsend">질문</button></div></div>
 </div>
 
-<div id="choice"><div class="ck">🙋 Claude 가 묻습니다 — 고르신 대로 진행합니다</div><div class="cq" id="cq"></div><div class="cw" id="cw"></div><div class="opts" id="copts"></div><div class="free"><input id="cfree" placeholder="다른 생각이 있으면 직접 쓰세요 (Enter)"></div><div class="done" id="cdone"></div></div>
+<div id="cback"></div><div id="choice"><div class="ck">🙋 Claude 가 묻습니다 — 고르신 대로 진행합니다</div><div class="cq" id="cq"></div><div class="cw" id="cw"></div><div class="opts" id="copts"></div><div class="free"><input id="cfree" placeholder="다른 생각이 있으면 직접 쓰세요 (Enter)"></div><div class="done" id="cdone"></div></div>
 <div id="tabs">
   <button data-d="code">소스코드</button><button data-d="tree">프로젝트 구조</button><button data-d="params">파라미터<span class="cnt" id="cnt-tr"></span></button><button data-d="log">실행 로그<span class="cnt" id="cnt-log"></span></button><button data-d="hist">이전 설명<span class="cnt" id="cnt-h"></span></button>
 </div>
@@ -279,7 +285,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();S.mode==='running'?pause('Space 키'):resume()}
   else if(e.code==='ArrowRight')skip=true;
   else if(e.key==='Escape')closeDrawer();
-  else if(S.mode==='running')pause('화면에서 키 입력');
+  else if(S.mode==='running'&&!CH)pause('화면에서 키 입력');
 });
 async function refresh(){S=await j('/state');const b=$('badge');b.textContent={running:'자동 진행',paused:'일시정지',tutoring:'과외 중'}[S.mode]||S.mode;b.className=S.mode==='running'?'':S.mode;$('why').textContent=S.mode!=='running'?S.reason:'';$('sp').value=S.speed;$('spv').textContent=S.speed}
 
@@ -485,7 +491,7 @@ async function focusCode(path,line,cls='run'){const f=await j('/file?path='+enco
 async function dwell(sec){const total=sec*1000/S.speed;let left=total;skip=false;
   while(left>0){if(skip){skip=false;break}await sleep(100);if(S.mode!=='paused')left-=100;$('bar').style.width=(100*(1-left/total))+'%'}$('bar').style.width='0'}
 function blocksOf(text){const ls=text.replace(/\r/g,'').split('\n');const bs=[];let cur=[];for(const l of ls){cur.push(l);if(l.trim()===''&&cur.some(x=>x.trim())){bs.push(cur);cur=[]}}if(cur.length)bs.push(cur);return bs}
-async function presentWrite(d){show('code');head('codeh',d.new_file?'새 파일':'파일 다시 쓰기',d.path);mark(nodeOfFile(d.path),'changing');
+async function presentWrite(d){if(/^_mockups\//.test(d.path)){show('code');head('codeh','예시 그림 그리는 중',d.path);$('codeb').innerHTML='';const fr=document.createElement('iframe');fr.setAttribute('sandbox','');fr.srcdoc=d.content;fr.style.cssText='width:1280px;height:720px;border:0;transform-origin:0 0;border-radius:12px';$('codeb').appendChild(fr);fr.style.transform=`scale(${Math.min(1,$('codeb').clientWidth/1280)})`;await dwell(1.6);return}show('code');head('codeh',d.new_file?'새 파일':'파일 다시 쓰기',d.path);mark(nodeOfFile(d.path),'changing');
   const bs=blocksOf(d.content);for(let i=0;i<bs.length;i++){let h='',n=0;bs.forEach((b,k)=>{if(k>i)return;b.forEach(l=>{h+=Ln(l,k===i?'cur':'',++n)})});
     $('codeb').innerHTML=`<pre class="code">${h}</pre>`;const c=$('codeb').querySelector('.l.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'});
     const nl_=bs[i].filter(x=>x.trim()).length;await dwell(/\.css$/.test(d.path)?Math.min(2.2,0.6+0.05*nl_):Math.min(8,1.8+0.25*nl_))}}
@@ -717,11 +723,12 @@ function on(e){const d=e.data||{};
 }
 let CH=null;
 function openChoice(c){CH=c;$('cq').textContent=c.question;$('cw').textContent=c.why?'왜 지금 정해야 하나: '+c.why:'';$('cdone').textContent='';
-  $('copts').innerHTML=(c.options||[]).map((o,i)=>`<button class="op" data-i="${i}"><b>${esc(o.text)}</b>${o.pro?`<span class="pro">+ ${esc(o.pro)}</span>`:''}${o.con?`<span class="con">− ${esc(o.con)}</span>`:''}</button>`).join('');
-  $('copts').querySelectorAll('.op').forEach(b=>b.onclick=()=>answerChoice(c.options[+b.dataset.i].text,false));$('choice').classList.add('open')}
-async function answerChoice(a,free){if(!CH||!a)return;await post('/choice/answer',{id:CH.id,answer:a,free})}
+  $('copts').innerHTML=(c.options||[]).map((o,i)=>`<button class="op" data-i="${i}"><span class="no">안 ${i+1}</span><b>${esc(o.text)}</b>${o.img?`<div class="pv" data-img="${esc(o.img)}"><span class="tag">예시 그림</span></div>`:''}${o.pro?`<span class="pc p"><i>좋은 점</i>${esc(o.pro)}</span>`:''}${o.con?`<span class="pc c"><i>아쉬운 점</i>${esc(o.con)}</span>`:''}</button>`).join('');
+  $('copts').querySelectorAll('.op').forEach(b=>b.onclick=()=>answerChoice(c.options[+b.dataset.i].text,false));$('choice').classList.add('open');$('cback').classList.add('open');
+  $('copts').querySelectorAll('.pv').forEach(async pv=>{const f=await j('/file?path='+encodeURIComponent(pv.dataset.img)).catch(()=>({}));if(!f.text)return;const fr=document.createElement('iframe');fr.setAttribute('sandbox','');fr.srcdoc=f.text;pv.prepend(fr);const fit=()=>fr.style.transform=`scale(${pv.clientWidth/1280})`;fit();setTimeout(fit,300)})}
+async function answerChoice(a,free){if(!CH||!a)return;await post('/choice/answer',{id:CH.id,answer:a,free});if(S.mode!=='running')resume()}
 $('cfree').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();answerChoice($('cfree').value.trim(),true);$('cfree').value=''}});
-function closeChoice(d){if(!CH||CH.id!==d.id)return;$('cdone').textContent='✓ 고른 것: '+d.answer;setTimeout(()=>{$('choice').classList.remove('open');CH=null},2200/S.speed)}
+function closeChoice(d){if(!CH||CH.id!==d.id)return;$('cdone').textContent='✓ 고른 것: '+d.answer;setTimeout(()=>{$('choice').classList.remove('open');$('cback').classList.remove('open');CH=null},2200/S.speed)}
 show('service',true);
 {const m=location.hash.match(/open=(\w+)/);if(m)setTimeout(()=>openDrawer(m[1]),800)}   // 확인·링크용: #open=log 등
 Promise.all([j('/context'),j('/arch')]).then(([c,a])=>{drawCtx(c);ARCH=a;drawFlow();refreshStore()});

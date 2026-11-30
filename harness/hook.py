@@ -119,7 +119,8 @@ def pre(p):
                "필요하면 실험해서 보여 주되 `python harness/ctx.py experiment ... --kind compare` 로 남기고, "
                "끝나면 어디로 돌아가는지 말한 뒤 원래 작업을 다시 시도하세요.")
     # 목적이 기능을, 기능이 기술(코드)을 결정한다: 현재 목적·기능이 정해지지 않으면 코드를 쓰지 않는다
-    if tool in FILE_TOOLS:
+    mock = tool in FILE_TOOLS and "_mockups" in str(target_path(inp)).replace("\\", "/").split("/")   # 갈림길용 예시 그림은 목적을 정하기 전에도 그린다
+    if tool in FILE_TOOLS and not mock:
         c = call("/context")
         if not c.get("goal") or not c.get("feature"):
             call("/event", {"type": "BLOCKED", "status": "error", "data": {"tool": tool, "why": "현재 목적·기능이 정해지지 않음"}})
@@ -127,7 +128,7 @@ def pre(p):
                  "`python harness/ctx.py goal \"...\"` 와 `python harness/ctx.py feature \"...\"` 로 정하고, "
                  "기존 방식으로 안 되는 점과 선택 이유도 ctx.py 로 남긴 뒤 코드를 쓰세요.")
     # 블록 하나씩: 한 번에 너무 많은 코드를 쓰면 막는다(하나하나 보여 주고 설명하기 위해)
-    if tool in FILE_TOOLS:
+    if tool in FILE_TOOLS and not mock:
         if tool == "Write":
             t = target_path(inp)
             old = t.read_text(encoding="utf-8", errors="replace") if t.exists() else ""
