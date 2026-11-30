@@ -52,7 +52,14 @@
     return String(v);
   }
   const isDomish = v => v instanceof Node || v instanceof NodeList || v instanceof HTMLCollection || typeof v === 'function';
-  function media(el) { return el instanceof HTMLMediaElement ? { currentTime: Math.round(el.currentTime * 10) / 10, duration: isFinite(el.duration) ? Math.round(el.duration * 10) / 10 : null, paused: el.paused, ended: el.ended, src: (el.currentSrc || el.src || '').split('/').pop() } : null; }
+  function media(el) {
+    if (!(el instanceof HTMLMediaElement)) return null;
+    let ahead = 0; try { for (let i = 0; i < el.buffered.length; i++) if (el.buffered.start(i) <= el.currentTime + 0.1 && el.buffered.end(i) >= el.currentTime) ahead = el.buffered.end(i) - el.currentTime; } catch (_) {}
+    const q = el.getVideoPlaybackQuality ? el.getVideoPlaybackQuality() : null;
+    return { currentTime: Math.round(el.currentTime * 10) / 10, duration: isFinite(el.duration) ? Math.round(el.duration * 10) / 10 : null, paused: el.paused, ended: el.ended,
+      src: (el.currentSrc || el.src || '').split('/').pop(), ahead: Math.round(ahead * 10) / 10, w: el.videoWidth || 0, h: el.videoHeight || 0,
+      frames: q ? q.totalVideoFrames : null, dropped: q ? q.droppedVideoFrames : null };
+  }
 
   /* ---- 추적 단위(trace): 이벤트 하나, 타이머 한 번, 처음 실행 ---- */
   function begin(source, kind) {
@@ -70,7 +77,7 @@
     const muts = mo.takeRecords(); pend.push(...muts);
     if (t.quiet) { const s = t.source, at = performance.now(); nat.setTimeout(() => { if ((LASTSENT[s] || 0) < at && !(OPEN && OPEN.source === s)) { LASTSENT[s] = performance.now(); pend.push(...mo.takeRecords()); domChanges(t.id); stateDiff(t.id); push('TRACE_END', { trace: t.id, source: s, kind: t.kind, repeat: t.n }); } }, MAX_RATE_MS + 50); return; }   // 보내지 않은 변화는 다음에 합쳐 보냄
     domChanges(t.id); stateDiff(t.id);
-    push('TRACE_END', { trace: t.id, source: t.source, kind: t.kind, repeat: t.n });
+    push('TRACE_END', { trace: t.id, source: t.source, kind: t.kind, repeat: t.n, timer: t.timer });
   }
   const cur = () => CUR || (OPEN && !OPEN.done ? OPEN : null) || begin('script', 'async');
   function note(s) { recent.push({ t: performance.now(), s }); if (recent.length > 60) recent.shift(); }
@@ -120,6 +127,9 @@
   }
 
   /* ---- 이벤트 처리 함수 감싸기 ---- */
+  const RATES = {};
+  function rateOf(k) { const now = performance.now(), a = RATES[k] = (RATES[k] || []).filter(x => now - x < 1000); return a.length; }
+  function tick(k) { (RATES[k] = RATES[k] || []).push(performance.now()); }
   const LIST = new WeakMap();
   function wrapListener(target, type, fn) {
     if (typeof fn !== 'function') return fn;
@@ -129,11 +139,11 @@
     const user = /^(click|dblclick|input|change|submit|keydown|keyup|pointerdown|pointerup|mousedown|mouseup|touchstart|touchend)$/.test(type);
     return m[key] = function (ev) {
       const src = user ? `${type}@${desc(ev.currentTarget || target)}@${Math.random()}` : `${type}@${desc(ev.currentTarget || target)}`;
-      const t = begin(src, user ? 'user' : (ev.target instanceof HTMLMediaElement ? 'media' : 'event'));
+      tick(type); const t = begin(src, user ? 'user' : (ev.target instanceof HTMLMediaElement ? 'media' : 'event'));
       if (!t.quiet && !t.evSent) {
         t.evSent = true;
         const tg = ev.target, txt = tg && tg.innerText ? tg.innerText.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
-        push('DOM_EVENT', { trace: t.id, event: type, target: desc(tg), sel: cssPath(tg), current: desc(ev.currentTarget || target), text: txt, handler: fn.name || '(이름 없는 함수)', by: ev.isTrusted ? '사용자' : 'Claude 자동 조작', media: media(tg), key: ev.key || undefined, value: tg && 'value' in tg && typeof tg.value === 'string' ? tg.value.slice(0, 60) : undefined });
+        push('DOM_EVENT', { trace: t.id, waited: Math.max(0, Math.round((performance.now() - ev.timeStamp) * 10) / 10), rate: rateOf(type), event: type, target: desc(tg), sel: cssPath(tg), current: desc(ev.currentTarget || target), text: txt, handler: fn.name || '(이름 없는 함수)', by: ev.isTrusted ? '사용자' : 'Claude 자동 조작', media: media(tg), key: ev.key || undefined, value: tg && 'value' in tg && typeof tg.value === 'string' ? tg.value.slice(0, 60) : undefined });
         note(`이벤트 ${type} ← ${desc(tg)}${txt ? ' 「' + txt + '」' : ''}`);
       }
       const prev = CUR; CUR = t;
@@ -150,10 +160,26 @@
     }
   }
   /* 타이머 */
-  window.setInterval = function (fn, ms, ...a) { if (typeof fn !== 'function') return nat.setInterval(fn, ms, ...a); let id; id = nat.setInterval(function () { const t = begin(`setInterval#${id}(${fn.name || '익명'})`, 'timer'); const p = CUR; CUR = t; try { return fn.apply(this, a); } catch (e) { report(e); throw e; } finally { CUR = p; } }, ms); return id; };
+  window.setInterval = function (fn, ms, ...a) {
+    if (typeof fn !== 'function') return nat.setInterval(fn, ms, ...a);
+    let id, last = performance.now(), start = last, n = 0;
+    id = nat.setInterval(function () {
+      const now = performance.now(), gap = now - last; last = now; n++;
+      const t = begin(`setInterval#${id}(${fn.name || '익명'})`, 'timer'); t.timer = { ms, gap: Math.round(gap * 10) / 10, drift: Math.round((now - start - n * ms) * 10) / 10, n };
+      const p = CUR; CUR = t; try { return fn.apply(this, a); } catch (e) { report(e); throw e; } finally { CUR = p; }
+    }, ms); return id; };
   window.setTimeout = function (fn, ms, ...a) { if (typeof fn !== 'function') return nat.setTimeout(fn, ms, ...a); return nat.setTimeout(function () { const t = begin(`setTimeout(${fn.name || '익명'})`, 'timer'); const p = CUR; CUR = t; try { return fn.apply(this, a); } catch (e) { report(e); throw e; } finally { CUR = p; } }, ms); };
   if (nat.raf) window.requestAnimationFrame = fn => nat.raf(ts => { const t = begin(`requestAnimationFrame(${fn.name || '익명'})`, 'timer'); const p = CUR; CUR = t; try { return fn(ts); } catch (e) { report(e); throw e; } finally { CUR = p; } });
 
+  /* ---- 브라우저 저장소(localStorage) ---- */
+  try {
+    const oSet = Storage.prototype.setItem, oGet = Storage.prototype.getItem, oRemove = Storage.prototype.removeItem;
+    Storage.prototype.setItem = function (k, v) { const r = oSet.call(this, k, v); push('STORAGE', { trace: CUR ? CUR.id : (OPEN && !OPEN.done ? OPEN.id : null), op: '저장', key: k, value: String(v).slice(0, 200), bytes: String(v).length }); return r; };
+    Storage.prototype.getItem = function (k) { const v = oGet.call(this, k); push('STORAGE', { trace: CUR ? CUR.id : (OPEN && !OPEN.done ? OPEN.id : null), op: '읽기', key: k, value: v == null ? '(없음)' : String(v).slice(0, 200) }); return v; };
+    Storage.prototype.removeItem = function (k) { push('STORAGE', { trace: CUR ? CUR.id : null, op: '지움', key: k }); return oRemove.call(this, k); };
+  } catch (_) {}
+  /* ---- 화면 그리기 횟수(초당) ---- */
+  if (nat.raf) { let fr = 0, t0 = performance.now(), last = -1; const loop = () => { fr++; const now = performance.now(); if (now - t0 >= 2000) { const fps = Math.round(fr * 1000 / (now - t0)); if (Math.abs(fps - last) >= 3) { push('FRAME_STATS', { fps }); last = fps; } fr = 0; t0 = now; } nat.raf(loop); }; nat.raf(loop); }
   /* ---- 오류 · console ---- */
   function report(e, file, line) {
     const st = String((e && e.stack) || e || ''), m = st.match(/\/([^\/\s)]+\.js):(\d+)/);

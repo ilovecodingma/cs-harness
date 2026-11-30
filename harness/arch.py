@@ -2,7 +2,8 @@
 """시스템 구조를 Studio 흐름도에 선언한다. 구조는 기능이 필요로 할 때 하나씩 자란다.
 실행 중 어느 구성 요소가 일하는지는 계측(cstrace)의 실제 관측으로 강조된다 — files 를 정확히 적어야 연결된다.
 
-  python harness/arch.py node <id> "<이름>" --role "역할" --kind client|server|service|storage|db|ai|external --files a.py,b.py
+  python harness/arch.py node <id> "<이름>" --role "역할" --kind client|server|service|storage|db|ai|external --files a.py,b.py [--why "이 부품이 생긴 이유"]
+  (브라우저 프로그램 부품: --kind files|events|memory|screen|video|browserstore)
   python harness/arch.py link <from> <to> "전달되는 데이터"
   python harness/arch.py unlink <from> <to>
   python harness/arch.py remove <id>
@@ -30,7 +31,8 @@ def main():
     op = a.pop(0)
     if op == "node" and len(a) >= 2:
         files = flag(a, "--files")
-        b = {"op": "node", "id": a[0], "label": a[1], "role": flag(a, "--role") or "", "kind": flag(a, "--kind") or "service",
+        why = flag(a, "--why")
+        b = {"op": "node", "id": a[0], "label": a[1], "role": flag(a, "--role") or "", "kind": flag(a, "--kind") or "service", "why": why or "",
              "files": [f.strip().replace("\\", "/").removeprefix("workspace/") for f in files.split(",")] if files else []}
     elif op == "link" and len(a) >= 2:
         b = {"op": "link", "from": a[0], "to": a[1], "data": " ".join(a[2:])}

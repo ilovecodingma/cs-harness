@@ -10,7 +10,7 @@ RUN = pathlib.Path(tempfile.mkdtemp(prefix="cs_web_"))
 SHOT = pathlib.Path(sys.argv[1]); SHOT.mkdir(parents=True, exist_ok=True)
 APPDIR = ROOT / "workspace" / "_webtest"
 ENV = {k: v for k, v in os.environ.items() if k not in ("CS_STUDIO_PORT", "CS_AUTO_ACK")}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8")
+ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1")
 PY = [sys.executable, "-X", "utf8"]
 
 
@@ -53,13 +53,19 @@ def main():
         http(base, "/context", {"kind": "feature", "text": "운동을 누르면 그 영상이 재생"})
         http(base, "/context", {"kind": "concept", "text": "이벤트", "means": "사용자가 누른 것을 브라우저가 프로그램에 알려 주는 신호",
                                 "why": "누른 순간을 알아야 그 영상을 틀 수 있어서", "stage": "event"})
-        for a in (["node", "ui", "운동 화면", "--role", "목록·플레이어", "--kind", "ui", "--files", "_webtest/index.html"],
-                  ["node", "style", "디자인", "--role", "모양", "--kind", "style", "--files", "_webtest/style.css"],
-                  ["node", "js", "동작", "--role", "이벤트 처리", "--kind", "script", "--files", "_webtest/app.js"],
-                  ["node", "state", "상태", "--role", "선택한 운동·재생 여부", "--kind", "state"],
-                  ["node", "vid", "운동 영상", "--role", "mp4", "--kind", "media", "--files", "_webtest/videos"],
-                  ["link", "ui", "js", "클릭"], ["link", "js", "state", "선택한 운동"], ["link", "js", "ui", "화면 변경"], ["link", "vid", "js", "재생 시간"], ["link", "style", "ui", "모양"]):
+        for a in (["node", "files", "운동 파일", "--role", "HTML·CSS·JS·영상을 내줌", "--kind", "files", "--files", "_webtest"],
+                  ["node", "events", "이벤트 줄", "--role", "클릭·영상 알림·타이머", "--kind", "events"],
+                  ["node", "memory", "메모리", "--role", "고른 운동·재생 여부", "--kind", "memory"],
+                  ["node", "screen", "화면 그리기", "--role", "목록·진행 막대", "--kind", "screen"],
+                  ["node", "video", "영상 재생기", "--role", "영상 조각을 받아 풀어 보여 줌", "--kind", "video"],
+                  ["link", "files", "screen", "HTML·CSS"], ["link", "files", "video", "영상 조각"], ["link", "events", "memory", "고른 운동"],
+                  ["link", "memory", "screen", "다시 그림"], ["link", "video", "events", "재생 시간"], ["link", "memory", "video", "영상 바꿈"]):
             h("arch.py", *a)
+        c = http(base, "/choice", {"question": "첫 화면에서 먼저 되게 할 것은?", "why": "한 번에 하나씩 만들어야 실제로 확인할 수 있어서",
+                                   "options": [{"text": "운동 고르고 바로 보기", "pro": "가장 빨리 써 볼 수 있음", "con": "시간 재기는 나중"},
+                                               {"text": "운동 타이머부터", "pro": "운동 시간을 관리", "con": "따라 할 영상이 아직 없음"}]})
+        time.sleep(2.5); shot("w_choice")
+        http(base, "/choice/answer", {"id": c["id"], "answer": "운동 고르고 바로 보기"})
         print(h("run.py", "web", "workspace/_webtest"))
         time.sleep(8); shot("w_00_load")
         print(h("poke.py", "click", "런지"))

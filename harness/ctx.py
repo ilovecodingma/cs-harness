@@ -15,13 +15,16 @@
   python harness/ctx.py verify   pass|fail "처음 목적을 달성했는지와 근거"
   python harness/ctx.py concept  "개념 이름" --means "한 줄 뜻(쉬운 말)" --why "지금 이 기능에 왜 필요한지" [--stage event|function|state|screen|page]
                                    ← 기능이 그 개념을 필요로 하는 순간에. Studio 맨 위 '지금 배우는 것' 에 크게 뜬다
+  python harness/ctx.py ask "사람에게 물을 갈림길" --opt "안1::장점::단점" --opt "안2::장점::단점" [--why "왜 지금 정해야 하나"]
+                                   ← 목적·기능 범위·부품(기술) 선택은 혼자 정하지 않고 사람에게 묻는다. 답할 때까지 기다렸다가 고른 답을 출력
+  python harness/ctx.py wait       ← 답을 아직 못 받았으면 다시 기다리기
   python harness/ctx.py show
 """
 import json, os, sys, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
-KINDS = ("service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
+KINDS = ("ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
 
 
 def studio_port():
@@ -42,11 +45,43 @@ def flag(args, name):
     return ""
 
 
+def wait_answer(base, cid=None):
+    import time
+    t0 = time.time()
+    while time.time() - t0 < 100:          # Bash 기본 시간 제한(2분) 안에서 기다리고, 없으면 wait 로 다시
+        c = json.loads(urllib.request.urlopen(base + "/choice", timeout=3).read().decode("utf-8"))
+        if c.get("answer") and (cid is None or c.get("id") == cid):
+            print(f"[사용자 답 {c['id']}] {c['question']} → {c['answer']}" + (" (직접 쓴 답)" if c.get("free") else ""))
+            print("이 답대로 진행하세요. 필요하면 ctx.py decide 로 남기세요.")
+            return 0
+        time.sleep(1)
+    print("아직 답이 없습니다. `python harness/ctx.py wait` 로 다시 기다리세요(다른 작업은 하지 말 것).")
+    return 2
+
+
 def main():
     args = sys.argv[1:]
     if not args or args[0] not in KINDS:
         sys.exit(__doc__)
     kind = args.pop(0)
+    if kind in ("ask", "wait"):
+        base = f"http://127.0.0.1:{studio_port()}"
+        if kind == "wait":
+            sys.exit(wait_answer(base))
+        opts, why = [], flag(args, "--why")
+        while "--opt" in args:
+            i = args.index("--opt")
+            parts = (args[i + 1] if i + 1 < len(args) else "").split("::")
+            opts.append({"text": parts[0].strip(), "pro": (parts[1] if len(parts) > 1 else "").strip(), "con": (parts[2] if len(parts) > 2 else "").strip()})
+            del args[i:i + 2]
+        q = " ".join(args).strip()
+        if not q or len(opts) < 2:
+            sys.exit("질문과 --opt 두 개 이상이 필요합니다.")
+        req = urllib.request.Request(base + "/choice", data=json.dumps({"question": q, "options": opts, "why": why}, ensure_ascii=False).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        c = json.loads(urllib.request.urlopen(req, timeout=3).read().decode("utf-8"))
+        print(f"Studio 에 물었습니다({c['id']}). 사람이 고를 때까지 기다립니다…", flush=True)
+        sys.exit(wait_answer(base, c["id"]))
     body = {"kind": kind}
     if kind == "option":
         body.update(pro=flag(args, "--pro"), con=flag(args, "--con"))

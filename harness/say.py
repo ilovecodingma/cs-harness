@@ -23,6 +23,8 @@ if "--step" in args:
     step = args[i + 1]
     del args[i:i + 2]
 text = " ".join(args)
+if not text.strip() or text.strip() in ("-h", "--help"):
+    sys.exit(__doc__)
 body = json.dumps({"type": "EXPLAIN", "step": step, "data": {"text": text}}, ensure_ascii=False).encode("utf-8")
 req = urllib.request.Request(base + "/event", data=body, headers={"Content-Type": "application/json"})
 urllib.request.urlopen(req, timeout=3).read()

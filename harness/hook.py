@@ -105,6 +105,9 @@ def pre(p):
             deny(f"실습 작업 공간(workspace/) 밖의 파일입니다: {t}")
     if tool in SHELL_TOOLS and is_say(inp.get("command", "")):
         return
+    ch = call("/choice")
+    if ch.get("id") and not ch.get("answer"):
+        deny(f"사람의 답을 기다리는 중입니다({ch['id']}: {ch.get('question','')}). `python harness/ctx.py wait` 로 답을 받은 뒤 진행하세요.")
     # Studio 에서 사용자가 질문했으면, 하려던 작업 대신 질문을 Claude 에게 전달한다(과외 모드)
     q = call("/question/take", {}).get("question")
     if q:

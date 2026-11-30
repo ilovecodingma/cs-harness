@@ -46,8 +46,8 @@ def sender():
             sys.stderr.write(f"[webserve] Studio 전송 실패: {e}\n")
 
 
-FN = re.compile(r"^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(([^)]*)\)", re.M)
-VAR = re.compile(r"^(?:let|var|const)\s+([A-Za-z_$][\w$]*)\s*=", re.M)
+FN = re.compile(r"^(?:async\s+)?function\s*\*?\s*((?:[^\W\d]|\$)[\w$]*)\s*\(([^)]*)\)", re.M)
+VAR = re.compile(r"^(?:let|var|const)\s+((?:[^\W\d]|\$)[\w$]*)\s*=", re.M)
 
 
 def instrument_js(rel, text):
@@ -155,7 +155,9 @@ class H(BaseHTTPRequestHandler):
             m = re.match(r"bytes=(\d*)-(\d*)", rng)
             a = int(m.group(1) or 0)
             b = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
-            return self._send(206, data[a:b + 1], ctype, {"Content-Range": f"bytes {a}-{b}/{size}", "Accept-Ranges": "bytes"})
+            self._send(206, data[a:b + 1], ctype, {"Content-Range": f"bytes {a}-{b}/{size}", "Accept-Ranges": "bytes"})
+            emit("VIDEO_CHUNK", {"file": p.name, "start": a, "end": b, "bytes": b - a + 1, "total": size, "ms": round((time.time() - t0) * 1000, 1)})
+            return
         self._send(200, data, ctype, {"Accept-Ranges": "bytes"} if ctype.startswith(("video", "audio")) else None)
         if trace:
             emit("HTTP_RESPONSE", {"trace": trace, "status": 200, "content_type": ctype, "body": f"({ctype}, {size}바이트)",

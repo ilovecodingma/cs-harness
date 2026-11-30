@@ -1,6 +1,7 @@
 const WORKOUTS = [{ id: 1, title: '런지', file: 'lunge.mp4' }, { id: 2, title: '요가', file: 'yoga.mp4' }];
 let current = null;
 let playing = false;
+let elapsed = 0;
 const player = document.getElementById('player');
 
 function renderList(items) {
@@ -31,3 +32,6 @@ function updateProgress() {
 player.addEventListener('timeupdate', updateProgress);
 document.getElementById('toggle').addEventListener('click', function toggle() { if (player.paused) { player.play(); playing = true; } else { player.pause(); playing = false; } });
 renderList(WORKOUTS);
+
+function tickTimer() { elapsed += 1; document.getElementById('time').dataset.elapsed = elapsed; }
+setInterval(tickTimer, 1000);

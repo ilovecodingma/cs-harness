@@ -85,6 +85,7 @@ svg text{font-family:system-ui,"Malgun Gothic",sans-serif}
 .node.changing .card{stroke:var(--wa);stroke-width:2.5}
 .node.new .card{stroke:var(--ac);stroke-width:2.5}
 .node{cursor:pointer}.node.sel .card{stroke:var(--wa);stroke-width:3}
+.node .wl{fill:var(--tx);font-size:14px}.node .wl.big{fill:var(--ok);font-size:16px;font-weight:700}.node .why{fill:var(--wa);font-size:13px}
 .edge .ew{fill:var(--tx);font-size:13px;font-weight:600}
 #story{margin:8px 0 0;padding:6px 0 0;list-style:none;counter-reset:st;flex:1;min-height:150px;overflow:auto;font-size:16px;border-top:1px solid var(--line)}
 #story li{padding:6px 10px!important}
@@ -119,7 +120,7 @@ svg text{font-family:system-ui,"Malgun Gothic",sans-serif}
 #pcode .hot{background:var(--okbg);color:var(--ok);font-weight:700;display:inline-block;width:100%}
 #pcode .cap{font:14px system-ui,"Malgun Gothic";color:var(--mu);margin-bottom:4px;white-space:normal}
 #pcode:empty{display:none}
-body.web #story,body.web #flownote,body.web #pcode{display:none!important}body.web #pipe{display:flex}body.web{--split:52%}
+body.web #story,body.web #pcode,body.web #pipe{display:none!important}body.web{--split:44%}body.web{--split:44%}
 #flownote{position:absolute;right:4px;bottom:2px;font-size:11.5px;color:var(--mu)}
 /* 코드 · 파라미터 · 오류 (무대용) */
 pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
@@ -167,6 +168,19 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 .hist{padding:8px 0;border-bottom:1px solid var(--line)}.hist.q{color:var(--wa)}.hist small{color:var(--mu);margin-right:8px}
 .sel{outline:2px solid var(--wa)!important;outline-offset:1px}
 @media (max-width:1100px){#stage{grid-template-columns:1fr;grid-auto-rows:minmax(300px,1fr);overflow:auto}#gutter{display:none}#claude{grid-template-columns:1fr}#ptitle{font-size:20px}#pdetail.open{grid-template-columns:1fr 1fr}}
+/* 갈림길: Claude 가 사람에게 묻는다 */
+#choice{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,86vw);z-index:30;background:var(--pn);border:3px solid var(--wa);border-radius:20px;padding:22px 26px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+#choice.open{display:block;animation:fade .35s ease}
+#choice .ck{font-size:14px;font-weight:800;color:var(--wa)}
+#choice .cq{font-size:26px;font-weight:900;margin:4px 0 2px;line-height:1.35}
+#choice .cw{font-size:15px;color:var(--mu);margin-bottom:14px}
+#choice .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+#choice .op{text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--pn2);cursor:pointer;font:inherit;color:var(--tx)}
+#choice .op:hover{border-color:var(--wa);background:var(--acbg)}
+#choice .op b{display:block;font-size:19px;margin-bottom:6px}
+#choice .op .pro{display:block;font-size:14px}#choice .op .con{display:block;font-size:14px}
+#choice .free{display:flex;gap:8px;margin-top:12px}#choice .free input{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px}
+#choice .done{font-size:22px;font-weight:800;color:var(--ok);margin-top:10px}
 </style>
 </head>
 <body>
@@ -219,6 +233,7 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
     <div id="qrow"><textarea id="qtext" placeholder="궁금한 내용을 질문하세요. (Ctrl+Enter)"></textarea><button id="qsend">질문</button></div></div>
 </div>
 
+<div id="choice"><div class="ck">🙋 Claude 가 묻습니다 — 고르신 대로 진행합니다</div><div class="cq" id="cq"></div><div class="cw" id="cw"></div><div class="opts" id="copts"></div><div class="free"><input id="cfree" placeholder="다른 생각이 있으면 직접 쓰세요 (Enter)"></div><div class="done" id="cdone"></div></div>
 <div id="tabs">
   <button data-d="code">소스코드</button><button data-d="tree">프로젝트 구조</button><button data-d="params">파라미터<span class="cnt" id="cnt-tr"></span></button><button data-d="log">실행 로그<span class="cnt" id="cnt-log"></span></button><button data-d="hist">이전 설명<span class="cnt" id="cnt-h"></span></button>
 </div>
@@ -311,9 +326,15 @@ function drawCtx(c,hot){CTX=c||{};
 /* ===== 흐름도 ===== */
 /* 왼쪽→오른쪽(화면 → 서버 → 저장소). 상자 안에는 실제로 들어온 요청 경로와 실제로 담긴 내용만 쓴다. */
 let POS={},NWc=240,ROUTES={},ROUTEIDX={},STORE={};
-const KLABEL={ui:'화면의 뼈대와 내용',style:'화면의 모양',script:'사용자 조작에 반응',state:'지금 기억하는 값',media:'재생할 영상 파일',client:'사용자가 보는 화면',server:'요청을 받아 처리',service:'처리 모듈',storage:'디스크에 남는 파일',db:'데이터베이스',ai:'AI 모델',external:'외부 서비스'};
-function edgeWord(a,b){const ka=ARCH.nodes[a]?.kind,kb=ARCH.nodes[b]?.kind;if(ka==='ui'&&kb==='script')return '이벤트';if(ka==='script'&&kb==='state')return '값 바꿈';if(ka==='script'&&kb==='ui')return '화면 바꿈';if(ka==='state'&&kb==='ui')return '화면에 반영';if(ka==='media')return '재생 시간';if(kb==='media')return '영상 바꿈';if(ka==='style'||kb==='style')return '모양 입힘';if(ka==='script'&&kb==='script')return '부름';if(ka==='client')return '요청 보냄';if(kb==='storage')return '저장 · 읽기';if(kb==='db')return '질의';if(kb==='ai')return '물어봄';if(kb==='external')return '호출';return '넘김'}
+const KLABEL={files:'파일을 내주는 곳',events:'조작·알림이 줄 서는 곳',memory:'지금 기억하는 값 (끄면 사라짐)',screen:'화면을 그리는 곳',video:'영상을 받아 풀어 보여 줌',browserstore:'브라우저에 남겨 두는 저장소',ui:'화면의 뼈대와 내용',style:'화면의 모양',script:'사용자 조작에 반응',state:'지금 기억하는 값',media:'재생할 영상 파일',client:'사용자가 보는 화면',server:'요청을 받아 처리',service:'처리 모듈',storage:'디스크에 남는 파일',db:'데이터베이스',ai:'AI 모델',external:'외부 서비스'};
+function edgeWord(a,b){const ka=ARCH.nodes[a]?.kind,kb=ARCH.nodes[b]?.kind;if(ka==='files'&&kb==='video')return '조각조각 보냄';if(ka==='files')return '파일 보냄';if(ka==='video'&&kb==='events')return '시간 알림';if(ka==='events'&&kb==='memory')return '값 바꿈';if(kb==='screen')return '다시 그림';if(kb==='browserstore')return '남겨 둠';if(ka==='browserstore')return '불러옴';if(ka==='events'&&kb==='video')return '재생·멈춤';if(ka==='memory'&&kb==='video')return '영상 바꿈';if(ka==='ui'&&kb==='script')return '이벤트';if(ka==='script'&&kb==='state')return '값 바꿈';if(ka==='script'&&kb==='ui')return '화면 바꿈';if(ka==='state'&&kb==='ui')return '화면에 반영';if(ka==='media')return '재생 시간';if(kb==='media')return '영상 바꿈';if(ka==='style'||kb==='style')return '모양 입힘';if(ka==='script'&&kb==='script')return '부름';if(ka==='client')return '요청 보냄';if(kb==='storage')return '저장 · 읽기';if(kb==='db')return '질의';if(kb==='ai')return '물어봄';if(kb==='external')return '호출';return '넘김'}
 function icon(kind,x,y){const g=b=>`<g class="ic" transform="translate(${x},${y})">${b}</g>`;switch(kind){
+  case 'files':return g('<path d="M3 8h12l3 4h15v19H3z"/><path d="M10 20h16M10 25h10"/>');
+  case 'events':return g('<rect x="2" y="5" width="8" height="24" rx="2"/><rect x="14" y="5" width="8" height="24" rx="2"/><path d="M26 17h8M30 13l4 4-4 4"/>');
+  case 'memory':return g('<rect x="6" y="6" width="24" height="22" rx="3"/><path d="M11 1v5M18 1v5M25 1v5M11 28v5M18 28v5M25 28v5M1 12h5M1 22h5M30 12h5M30 22h5"/>');
+  case 'screen':return g('<rect x="1" y="3" width="34" height="22" rx="3"/><path d="M12 32h12M18 25v7M8 19l6-6 5 4 8-8"/>');
+  case 'video':return g('<rect x="1" y="3" width="34" height="28" rx="4"/><path d="M14 11v12l10-6z"/>');
+  case 'browserstore':return g('<ellipse cx="18" cy="7" rx="13" ry="5"/><path d="M5 7v20c0 3 6 5 13 5s13-2 13-5V7"/>');
   case 'ui':return g('<rect x="1" y="2" width="34" height="30" rx="4"/><path d="M1 10h34M6 6h.1M10 6h.1M7 17h22M7 23h14"/>');
   case 'style':return g('<path d="M18 3a15 15 0 1 0 0 30c2 0 3-1.5 2-3.5s0-4 2.5-4H27a7 7 0 0 0 7-7C34 9.5 27 3 18 3z"/><path d="M10 15h.1M15 9h.1M22 9h.1M27 15h.1"/>');
   case 'state':return g('<rect x="2" y="4" width="14" height="12" rx="2"/><rect x="20" y="4" width="14" height="12" rx="2"/><rect x="2" y="20" width="14" height="12" rx="2"/><rect x="20" y="20" width="14" height="12" rx="2"/>');
@@ -338,7 +359,8 @@ function storeSum(text){try{const o=JSON.parse(text);if(!Array.isArray(o))return
 async function refreshStore(){let ch=false;for(const [id,n] of Object.entries(ARCH.nodes)){if(n.kind!=='storage'||!(n.files||[]).length)continue;
     const f=await j('/file?path='+encodeURIComponent(n.files[0])).catch(()=>({error:1}));const s=f.error?null:storeSum(f.text);if(s!==STORE[id]){STORE[id]=s;ch=true}}
   if(ch)flowChanged()}
-function nodeH(id,n){if(WEBAPP)return 84;   // 브라우저 프로그램: 자세한 값은 아래 네 칸이 보여 주므로 상자는 작게
+const WK=['files','events','memory','screen','video','browserstore'];
+function nodeH(id,n){if(WK.includes(n.kind))return n.why?150:128;if(WEBAPP)return 84;   // 브라우저 프로그램: 자세한 값은 아래 네 칸이 보여 주므로 상자는 작게
   if(n.kind==='script')return 138+Math.max(1,Math.min(4,Object.keys(EVR).length))*40;const cr=cardRows(id,n);if(cr)return 118+Math.max(1,cr.rows.length)*21;if(n.kind==='server')return 120+Math.max(1,Math.min(4,Object.keys(ROUTES).length))*40;if(n.kind==='storage')return 150;return 98}
 function layout(){const ns=Object.keys(ARCH.nodes),Lv={};ns.forEach(n=>Lv[n]=0);
   // 줄 세우기용 연결: 되돌아오는 연결(고리를 만드는 것)과 '모양(CSS)' 연결은 빼고 왼쪽→오른쪽 순서를 정한다
@@ -349,14 +371,19 @@ function layout(){const ns=Object.keys(ARCH.nodes),Lv={};ns.forEach(n=>Lv[n]=0);
   const rows={};ns.sort((a,b)=>(ARCH.nodes[a].added||0)-(ARCH.nodes[b].added||0)).forEach(n=>(rows[Lv[n]]=rows[Lv[n]]||[]).push(n));return rows}
 const fit=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
 function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth)return;const svg=$('svg'),rows=layout(),ks=Object.keys(rows).map(Number).sort((a,b)=>a-b);POS={};
-  const GAP=96,VG=WEBAPP?14:22,cols=Math.max(1,ks.length);NWc=Math.max(215,Math.min(330,(box.clientWidth-20-(cols-1)*GAP)/cols));
+  const GAP=WEBAPP?70:96,VG=WEBAPP?26:22,cols=Math.max(1,ks.length);NWc=Math.max(215,Math.min(330,(box.clientWidth-20-(cols-1)*GAP)/cols));
   const W=Math.max(box.clientWidth,cols*NWc+(cols-1)*GAP+30),colH=ks.map(k=>rows[k].reduce((s,n)=>s+nodeH(n,ARCH.nodes[n])+VG,-VG));
   // 흐름도는 필요한 높이만 쓰고, 남는 자리는 아래의 '지나간 길' 문장에 준다
-  if(Object.keys(ARCH.nodes).length){const need=(Math.max(0,...colH)+(WEBAPP?36:70))*box.clientWidth/W;box.style.flex='none';box.style.height=Math.max(220,need)+'px'}else{box.style.flex='';box.style.height=''}
+  if(WEBAPP){box.style.flex='';box.style.height=''}else if(Object.keys(ARCH.nodes).length){const need=(Math.max(0,...colH)+(WEBAPP?36:70))*box.clientWidth/W;box.style.flex='none';box.style.height=Math.max(220,need)+'px'}else{box.style.flex='';box.style.height=''}
   const H=Math.max(box.clientHeight*W/box.clientWidth,Math.max(0,...colH)+30);
   const left=(W-(cols*NWc+(cols-1)*GAP))/2;
   ks.forEach((k,ci)=>{let y=(H-colH[ci])/2;rows[k].forEach(n=>{const h=nodeH(n,ARCH.nodes[n]);POS[n]={x:left+ci*(NWc+GAP),y,h};y+=h+VG})});
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  // 브라우저 부품은 자리를 고정: 위 줄 = 파일·영상·저장소(받고 남기는 쪽), 아래 줄 = 이벤트 줄 → 메모리 → 화면 그리기(일하는 순서)
+  const GRID={files:[0,0],video:[1,0],browserstore:[2,0],events:[0,1],memory:[1,1],screen:[2,1]};
+  if(WEBAPP&&Object.values(ARCH.nodes).some(n=>GRID[n.kind])){const gw=Math.min(300,(box.clientWidth-40-2*80)/3),gx=(box.clientWidth-(3*gw+2*80))/2,rowH=150,top=Math.max(20,(box.clientHeight-(2*rowH+70))/2);
+    NWc=gw;let extra=0;for(const [id,n] of Object.entries(ARCH.nodes)){const g=GRID[n.kind]||[extra++%3,2];POS[id]={x:gx+g[0]*(gw+80),y:top+g[1]*(rowH+60),h:nodeH(id,n)}}
+    svg.setAttribute('viewBox',`0 0 ${box.clientWidth} ${Math.max(box.clientHeight,top+(extra?3:2)*(rowH+60))}`)}
+  if(!(WEBAPP&&Object.values(ARCH.nodes).some(n=>['files','video','browserstore','events','memory','screen'].includes(n.kind))))svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let h='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5d7fbf"/></marker></defs>';
   ARCH.links.forEach((l,i)=>{const a=POS[l.from],b=POS[l.to];if(!a||!b)return;let d,tx,ty;
     if(b.x>a.x){const x1=a.x+NWc,y1=a.y+Math.min(a.h/2,60),x2=b.x,y2=b.y+Math.min(b.h/2,60),m=(x1+x2)/2;d=`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2-2},${y2}`;tx=m;ty=Math.min(y1,y2)-14}
@@ -366,7 +393,9 @@ function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth
     h+=`<g class="edge" id="e-${esc(l.from)}-${esc(l.to)}" data-i="${i}"><path d="${d}" marker-end="url(#ar)"/><text class="ew" x="${tx}" y="${ty}" text-anchor="middle">${esc(edgeWord(l.from,l.to))}</text><title>${esc(l.data||'')}</title></g>`});
   ROUTEIDX={};const rkeys=Object.keys(ROUTES).slice(-4);rkeys.forEach((k,i)=>ROUTEIDX[k]=i);
   for(const [id,n] of Object.entries(ARCH.nodes)){const p=POS[id];if(!p)continue;const inner=NWc-30;
-    let body='';if(WEBAPP){}else{
+    let body='';if(WK.includes(n.kind)){const L=WL[n.kind]||[];
+      body+=[0,1].map(i=>`<text class="wl${i?'':' big'}" id="wl-${esc(id)}-${i}" x="${p.x+16}" y="${p.y+82+i*24}">${esc(fitW(L[i]||(i?'':'아직 일하지 않음'),i?14:16,NWc-30))}</text>`).join('')+(n.why?`<text class="why" x="${p.x+16}" y="${p.y+134}">${esc(fitW('왜 생겼나: '+n.why,13,NWc-30))}</text>`:'')}
+    else if(WEBAPP){}else{
     if(n.kind==='server'){body+=`<text class="hd" x="${p.x+16}" y="${p.y+80}">들어온 요청 → 실행된 함수 (실측)</text>`;
       body+=rkeys.length?rkeys.map((k,i)=>`<g class="rt" id="rt-${i}"><text class="rt" x="${p.x+16}" y="${p.y+102+i*40}">${esc(fitW(k,13,inner))}</text><text class="rt" x="${p.x+30}" y="${p.y+120+i*40}">${esc(fitW('→ '+(ROUTES[k].length?ROUTES[k].join(', '):'(함수 호출 없음)'),13,inner-14))}</text></g>`).join(''):`<text class="hd" x="${p.x+16}" y="${p.y+102}">아직 요청이 없습니다</text>`}
     if(n.kind==='script'){const ek=Object.keys(EVR).slice(-4);body+=`<text class="hd" x="${p.x+16}" y="${p.y+80}">일어난 일 → 실행된 함수 (실측)</text>`;
@@ -537,7 +566,7 @@ async function snippet(f,line){const ls=(await fileText(f)).split('\n');if(!ls[l
 const EVW={click:'클릭',dblclick:'두 번 클릭',input:'입력',change:'바꿈',submit:'제출',keydown:'키 누름'};
 const MEW={timeupdate:'재생 시간이 바뀌었다고 알림',play:'재생이 시작됐다고 알림',playing:'재생 중이라고 알림',pause:'멈췄다고 알림',ended:'끝까지 재생됐다고 알림',loadedmetadata:'영상 길이 정보를 읽었다고 알림',seeked:'재생 위치가 옮겨졌다고 알림',canplay:'재생할 준비가 됐다고 알림'};
 const WHATW={style:'스타일',class:'class(모양 이름표)',src:'영상 주소(src)','글자':'글자','자식 요소':'안의 요소',hidden:'숨김',disabled:'누를 수 있음 여부',value:'값'};
-async function replayB(t){curTrace=t;drawParams();lastNode=null;show('service');stgReset();setLive(null);await sleep(200);
+async function replayB_old(t){curTrace=t;drawParams();lastNode=null;show('service');stgReset();setLive(null);await sleep(200);
   const te=TEND[t]||{},sc=nodeOfKind('script'),st=nodeOfKind('state')||sc,ui=nodeOfKind('ui'),md=nodeOfKind('media');const seen=new Set(),sv=[],dv=[];
   if(te.kind==='script'){stg(0,'페이지를 엶','처음 실행','HTML 을 다 읽고 JavaScript 가 실행됨',1);light(sc);await dwell(1)}
   if(te.kind==='timer'){stg(0,'타이머','⏱ 정해진 시간',srcName(te),1);light(sc);await dwell(1)}
@@ -558,14 +587,14 @@ async function replayB(t){curTrace=t;drawParams();lastNode=null;show('service');
       flashApp(d.sel,'바뀐 곳','#43c486');await flyChip(lastNode&&lastNode!==ui?lastNode:sc,ui,`${w} → ${short_(v,18)}`);light(ui);await dwell(1.1);continue}
     if(e.type==='ERROR'){stg(1,'오류',`<span style="color:var(--er)">${esc(short_(d.message||'',60))}</span>`,'',1);showError(e);await dwell(1.5)}}
   await sleep(600);document.querySelectorAll('.stg.on').forEach(x=>{x.classList.remove('on');x.classList.add('done')});document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'))}
-function liveTrace(t){if(REPLAYING||busy)return;const te=TEND[t]||{},ev=TR[t]||[],de=ev.find(e=>e.type==='DOM_EVENT');
+function liveTrace_old(t){if(REPLAYING||busy)return;const te=TEND[t]||{},ev=TR[t]||[],de=ev.find(e=>e.type==='DOM_EVENT');
   if(de){const m=de.data.media;if(m)stg(0,'영상이 알림 (반복 '+te.repeat+'번째)',`${m.currentTime}초${m.duration?` <small>/ ${m.duration}초</small>`:''}`,`${de.data.event} 이벤트`);}
   else stg(0,'반복 ('+te.repeat+'번째)',esc(srcName(te)),'');
   const c=ev.find(e=>e.type==='CALL');if(c)stg(1,'실행된 함수',`${esc(c.data.fn)}()`,Object.entries(c.data.args||{}).map(([k,v])=>`받은 값: ${k} = ${niceVal(argVal(v))}`).join(', '));
   const sv=ev.filter(e=>e.type==='STATE').slice(-3);if(sv.length)stg(2,'바뀐 값',sv.map(x=>`<small>${esc(x.data.name)} = ${esc(niceVal(x.data.after))}</small>`).join(''),'');
   const dv=ev.filter(e=>e.type==='DOM_CHANGE').slice(-3).map(e=>domWord(e.data));if(dv.length)stg(3,'바뀐 화면',dv.map(([a,b,c])=>`<small>${esc(b)} → ${esc(c)}</small>`).join(''),dv.map(x=>x[0]).join(', '));
   document.querySelectorAll('.stg').forEach(x=>x.classList.add('done'));const sc=nodeOfKind('script');if(sc)setLive(sc,`반복 ${te.repeat}번째`)}
-async function replayPage(e){const d=e.data||{},fs=d.files||[];show('service');stgReset();setLive(null);lastNode=null;
+async function replayPage(e){if(Object.values(ARCH.nodes).some(n=>WK.includes(n.kind))){const f=nodeOfKind('files'),sc=nodeOfKind('screen');if(f)light(f);await dwell(0.8);if(f&&sc)await flyChip(f,sc,`파일 ${(e.data.files||[]).length}개`);if(sc)light(sc);await dwell(0.8);document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'));return}const d=e.data||{},fs=d.files||[];show('service');stgReset();setLive(null);lastNode=null;
   const ui=nodeOfKind('ui')||nodeOfKind('client'),stl=nodeOfKind('style'),sc=nodeOfKind('script'),md=nodeOfKind('media');
   const css=fs.filter(f=>/\.css$/.test(f)),js=fs.filter(f=>/\.js$/.test(f)),vids=fs.filter(f=>/\.(mp4|webm|mov)$/.test(f));
   stg(0,'브라우저가 받은 파일',esc(fs[0]||'index.html'),'HTML = 화면의 뼈대',1);light(ui);await dwell(1.2);
@@ -585,6 +614,38 @@ function domWord(d){const w={style:'모양',class:'모양 이름표',src:'영상
   let v=d.value;if(d.what==='style'){const m=String(v).match(/width:\s*([\d.]+%)/);v=m?'너비 '+m[1]:short_(v,30)}return [d.el,w,short_(v,40)]}
 async function codeBox(f,line,cap){const ls=(await fileText(f)).split('\n');if(!ls[line-1]){$('pcode').innerHTML='';return}const [a,b]=fnRange(ls,line);const end=Math.min(b+1,a+11);
   $('pcode').innerHTML=`<div class="cap">${esc(cap)}</div>`+ls.slice(a,end+1).map((l,i)=>`<span class="${i===0?'hot':''}">${esc(String(a+i+1).padStart(3))}  ${esc(l)}</span>`).join('\n')}
+
+
+/* ===== 브라우저 부품의 실측 값 (모두 실제 이벤트에서) ===== */
+const WL={};let NETN=0,NETB=0;const CHUNK={};let MEMHAD=false;
+function wl(kind,i,text){WL[kind]=WL[kind]||[];if(WL[kind][i]===text)return;WL[kind][i]=text;const id=nodeOfKind(kind);if(!id)return;const el=$(`wl-${id}-${i}`);if(el){el.textContent=fitW(text,i?14:16,NWc-30)}}
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+function niceName(d){return d.text?`「${short_(d.text,10)}」`:d.target}
+function webMeasure(e){const d=e.data||{};
+  if(e.type==='HTTP_RESPONSE'&&d.file&&d.status<400){const m=String(d.body||'').match(/(\d+)바이트/);NETN++;NETB+=m?+m[1]:0;wl('files',0,`받아 간 파일 ${NETN}개 · ${kb(NETB)}`);wl('files',1,`${d.file} ${m?kb(+m[1]):''} · ${d.ms}ms`)}
+  if(e.type==='VIDEO_CHUNK'){const c=CHUNK[d.file]=CHUNK[d.file]||{n:0,b:0};c.n++;c.b+=d.bytes;wl('video',0,`${d.file} 조각 ${c.n}개 · ${kb(c.b)} 받음`);wl('files',1,`${d.file} 한 조각 ${kb(d.bytes)} · 전체 ${kb(d.total)}`)}
+  if(e.type==='DOM_EVENT'){if(d.media){const m=d.media;wl('video',1,`미리 받아 둔 ${m.ahead}초 · ${m.w}×${m.h} · 장면 ${m.frames??'?'}장${m.dropped?` (놓침 ${m.dropped})`:''}`);if(d.event==='timeupdate')wl('events',1,`영상 시간 알림 초당 ${d.rate}번 (${m.currentTime}초)`);else wl('events',0,`영상 알림 「${d.event}」 · ${d.waited}ms 기다림`)}
+    else if(d.by)wl('events',0,`${EVW[d.event]||d.event} ${niceName(d)} → ${d.waited}ms 만에 처리`)}
+  if(e.type==='TRACE_END'&&d.timer){const t=d.timer;wl('events',1,`${t.ms/1000}초 타이머: 실제 ${(t.gap/1000).toFixed(3)}초 · 쌓인 오차 ${t.drift>0?'+':''}${t.drift}ms`)}
+  if(e.type==='STATE'){const rows=Object.entries(STV).filter(([k])=>!/^[A-Z_]+$/.test(k));
+    if(d.before==='(아직 없음)'&&MEMHAD&&!/^[A-Z_]+$/.test(d.name)){wl('memory',0,'새로 열림 → 기억이 처음 값으로 돌아감')}else{const L=rows.slice(-2).map(([k,v])=>`${k} = ${niceVal(v)}`);wl('memory',0,L[L.length-1]||'');if(L.length>1)wl('memory',1,L[0])}
+    if(d.before!=='(아직 없음)')MEMHAD=true}
+  if(e.type==='PAGE_LOAD'&&MEMHAD){MEMHAD=false;setTimeout(()=>{MEMHAD=true},1500)}
+  if(e.type==='STORAGE')wl('browserstore',d.op==='저장'?0:1,`${d.op} ${d.key} = ${short_(d.value||'',30)}`);
+  if(e.type==='DOM_CHANGE'){const [el,w,v]=domWord(d);wl('screen',1,`방금 바뀐 곳: ${el} ${w} → ${v}`)}
+  if(e.type==='FRAME_STATS')wl('screen',0,`초당 ${d.fps}번 화면을 그림`)}
+async function replayB(t){curTrace=t;drawParams();lastNode=null;show('service');setLive(null);await sleep(150);
+  const K=k=>nodeOfKind(k),te=TEND[t]||{},ev=TR[t]||[];const ue=ev.find(e=>e.type==='DOM_EVENT'),hop=async(a,b,txt)=>{if(K(a)&&K(b))await flyChip(K(a),K(b),txt);if(K(b))light(K(b));await dwell(0.7)};
+  if(ue){light(K(ue.data.media?'video':'events'));if(!ue.data.media)flashApp(ue.data.sel,'누른 곳','#6ea8fe');if(ue.data.media&&K('video'))await hop('video','events',`${ue.data.event} ${ue.data.media.currentTime}초`);else{light(K('events'));await dwell(1)}}
+  else if(te.timer){light(K('events'));await dwell(1)}
+  else if(te.kind==='script'){light(K('files'));await dwell(0.6);await hop('files','memory','처음 실행')}
+  const st=ev.filter(e=>e.type==='STATE');for(const e of st.slice(0,2))await hop('events','memory',`${e.data.name} = ${niceVal(e.data.after)}`);
+  for(const e of ev.filter(e=>e.type==='STORAGE').slice(0,1))await hop('memory','browserstore',`${e.data.op} ${e.data.key}`);
+  const src=ev.find(e=>e.type==='DOM_CHANGE'&&e.data.what==='src');if(src)await hop(st.length?'memory':'events','video',`영상 → ${src.data.value}`);
+  const dc=ev.filter(e=>e.type==='DOM_CHANGE'&&e.data.what!=='src');if(dc.length){const [el,w,v]=domWord(dc[0].data);await hop(st.length?'memory':'events','screen',`${w} → ${short_(v,16)}`);dc.slice(0,3).forEach((e,i)=>setTimeout(()=>flashApp(e.data.sel,'바뀐 곳','#43c486'),i*250))}
+  const er=ev.find(e=>e.type==='ERROR');if(er)showError(er);
+  await sleep(500);document.querySelectorAll('.node.active').forEach(x=>x.classList.remove('active'))}
+function liveTrace(t){}
 
 /* ===== 서랍 ===== */
 let drawerTab=null;
@@ -630,6 +691,7 @@ function on(e){const d=e.data||{};
       if(rq&&rq.data.method!=='GET'&&d.status<400&&document.activeElement!==$('app')){clearTimeout(reloadT);reloadT=setTimeout(()=>{try{$('app').contentWindow.location.reload()}catch(_){$('app').src=$('app').src}},700)}}}
   onLog(e);
   if(e.type==='STATE'){STV[d.name]=d.after;updateCards()}
+  webMeasure(e);
   if(e.type==='DOM_CHANGE'){UIC.push(`${d.el} ${d.what==='style'?d.value:'= '+d.value}`);UIC=UIC.slice(-3);updateCards()}
   if(e.type==='DOM_EVENT'&&d.media){const m=d.media;MED=`${m.src} · ${m.currentTime}${m.duration?' / '+m.duration:''}초 · ${m.ended?'끝남':m.paused?'멈춤':'재생 중'}`;updateCards()}
   if(e.type==='TRACE_END'){TEND[d.trace]=d;if(learnEv(d.trace))flowChanged();
@@ -640,6 +702,8 @@ function on(e){const d=e.data||{};
   if(e.type==='VALIDATE'&&d.path){delete FILEC[d.path];if(WEBAPP&&/\.(html|css|js)$/.test(d.path)){clearTimeout(reloadT);reloadT=setTimeout(()=>{try{$('app').contentWindow.location.reload()}catch(_){$('app').src=$('app').src}},350)}}
   if(e.type==='PRESENT'&&!(e.backlog&&e.acked))enqueue({kind:'present',e});
   if(e.type==='EXPLAIN')say(d.text,false,e.ts);
+  if(e.type==='CHOICE'&&!e.backlog)openChoice(d);
+  if(e.type==='CHOICE_ANSWER'){if(!e.backlog)closeChoice(d);say('🙋 사람이 고른 것: '+d.answer,false,e.ts)}
   if(e.type==='QUESTION')say(d.text,true,e.ts);
   if(e.type==='STEP_STARTED'){STEP=e.step;j('/context').then(c=>drawCtx(c))}
   if(e.type==='CONTEXT'&&(d.kind==='limit'||d.kind==='problem'))LASTPROB=d.text;
@@ -651,9 +715,17 @@ function on(e){const d=e.data||{};
   if(['CREATE_FILE','WRITE_CODE','MODIFY_CODE'].includes(e.type)&&d.path){fresh.add(d.path);setTimeout(()=>fresh.delete(d.path),6000)}
   if(['PAUSE','RESUME','QUESTION'].includes(e.type))refresh();
 }
+let CH=null;
+function openChoice(c){CH=c;$('cq').textContent=c.question;$('cw').textContent=c.why?'왜 지금 정해야 하나: '+c.why:'';$('cdone').textContent='';
+  $('copts').innerHTML=(c.options||[]).map((o,i)=>`<button class="op" data-i="${i}"><b>${esc(o.text)}</b>${o.pro?`<span class="pro">+ ${esc(o.pro)}</span>`:''}${o.con?`<span class="con">− ${esc(o.con)}</span>`:''}</button>`).join('');
+  $('copts').querySelectorAll('.op').forEach(b=>b.onclick=()=>answerChoice(c.options[+b.dataset.i].text,false));$('choice').classList.add('open')}
+async function answerChoice(a,free){if(!CH||!a)return;await post('/choice/answer',{id:CH.id,answer:a,free})}
+$('cfree').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();answerChoice($('cfree').value.trim(),true);$('cfree').value=''}});
+function closeChoice(d){if(!CH||CH.id!==d.id)return;$('cdone').textContent='✓ 고른 것: '+d.answer;setTimeout(()=>{$('choice').classList.remove('open');CH=null},2200/S.speed)}
 show('service',true);
 {const m=location.hash.match(/open=(\w+)/);if(m)setTimeout(()=>openDrawer(m[1]),800)}   // 확인·링크용: #open=log 등
 Promise.all([j('/context'),j('/arch')]).then(([c,a])=>{drawCtx(c);ARCH=a;drawFlow();refreshStore()});
+j('/choice').then(c=>{if(c&&c.id&&!c.answer)openChoice(c)});
 refresh();setInterval(refresh,2000);
 const es=new EventSource('/stream');es.onmessage=m=>on(JSON.parse(m.data));es.onerror=()=>{$('badge').textContent='연결 끊김';$('badge').className='off'};
 </script>

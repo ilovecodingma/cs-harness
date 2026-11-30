@@ -20,6 +20,7 @@ except ImportError:
 
 
 LAST = {}
+PIN = os.environ.get("CS_STUDIO_PIN") == "1"     # 녹화용: 창을 늘 맨 위에(가려지면 화면이 멈추고 녹화에도 안 남음)
 
 
 def find_hwnd():
@@ -62,7 +63,7 @@ def bring_to_front():
     swp.restype = W.BOOL
     flags = 0x0001 | 0x0002 | 0x0010 | 0x0040   # NOSIZE | NOMOVE | NOACTIVATE | SHOWWINDOW
     ok1 = swp(h, W.HWND(-1), 0, 0, 0, 0, flags)    # HWND_TOPMOST
-    ok2 = swp(h, W.HWND(-2), 0, 0, 0, 0, flags)    # HWND_NOTOPMOST (맨 위에 둔 채로 '항상 위' 만 해제)
+    ok2 = True if PIN else swp(h, W.HWND(-2), 0, 0, 0, 0, flags)    # HWND_NOTOPMOST (맨 위에 둔 채로 '항상 위' 만 해제). 녹화 중(PIN)엔 계속 맨 위
     LAST["why"] = f"SetWindowPos {ok1},{ok2}"
     return bool(ok1 and ok2)
 
@@ -76,7 +77,7 @@ def front_watcher(port):
             for e in evs:
                 last = max(last, e["id"])
                 d = e.get("data") or {}
-                front = e["type"] in ("PRESENT", "ARCH", "APP_URL", "QUESTION", "ERROR", "STEP_STARTED") or (
+                front = e["type"] in ("PRESENT", "ARCH", "APP_URL", "QUESTION", "ERROR", "STEP_STARTED", "CHOICE") or (
                     e["type"] == "HTTP_RESPONSE" and ((d.get("status") or 0) >= 400 or
                                                    not any(x in (d.get("content_type") or "") for x in ("html", "javascript", "css", "image", "icon", "video", "audio", "font"))))
                 if front:
@@ -131,6 +132,12 @@ def main():
                               width=a.w, height=a.h, x=a.x, y=a.y, min_size=(900, 600))
         import threading
         threading.Thread(target=front_watcher, args=(port,), daemon=True).start()
+        if PIN:
+            def pin_loop():
+                while True:
+                    time.sleep(2)
+                    bring_to_front()
+            threading.Thread(target=pin_loop, daemon=True).start()
         webview.start()
     finally:
         srv.terminate()

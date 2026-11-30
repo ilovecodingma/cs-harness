@@ -17,7 +17,7 @@ PORT = int(os.environ.get("CS_STUDIO_PORT", "0"))   # 0 이면 운영체제가 �
 lock = threading.Lock()
 events = []
 subs = []
-state = {"mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
+state = {"choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
 seq = 0
 acks = set()                       # 화면이 다 보여 준 PRESENT 이벤트 id
 AUTO_ACK = os.environ.get("CS_AUTO_ACK") == "1"   # 시험용: 화면 없이 바로 확인 처리
@@ -43,7 +43,7 @@ def arch_apply(b):
     with lock:
         if op == "node":
             n = arch["nodes"].get(b["id"], {})
-            n.update({k: b[k] for k in ("label", "role", "kind", "files") if b.get(k) is not None})
+            n.update({k: b[k] for k in ("label", "role", "kind", "files", "why") if b.get(k) is not None})
             n.setdefault("added", now())
             arch["nodes"][b["id"]] = n
         elif op == "link":
@@ -222,6 +222,9 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/context":
             with lock:
                 self._json(ctx)
+        elif u.path == "/choice":
+            with lock:
+                self._json(state["choice"] or {})
         elif u.path == "/arch":
             with lock:
                 self._json(arch)
@@ -292,6 +295,23 @@ class H(BaseHTTPRequestHandler):
             add_event("QUESTION", q)
             save_state()
             self._json(q)
+        elif u.path == "/choice":                     # Claude 가 갈림길에서 사람에게 묻는다(목적·기능·부품 선택)
+            with lock:
+                state["cseq"] += 1
+                c = {"id": f"C{state['cseq']}", "question": b.get("question", ""), "options": b.get("options") or [], "why": b.get("why", ""), "answer": None, "ts": now()}
+                state["choice"] = c
+            add_event("CHOICE", c)
+            self._json(c)
+        elif u.path == "/choice/answer":              # 사람이 Studio 에서 고름
+            with lock:
+                c = state["choice"]
+                if c and c["id"] == b.get("id") and not c["answer"]:
+                    c["answer"] = b.get("answer", "")
+                    c["free"] = bool(b.get("free"))
+                c2 = dict(c) if c else None
+            if c2 and c2["answer"]:
+                add_event("CHOICE_ANSWER", {"id": c2["id"], "question": c2["question"], "answer": c2["answer"], "free": c2.get("free")})
+            self._json(c2 or {})
         elif u.path == "/question/take":              # hook 이 질문을 꺼내 Claude 에게 전달
             with lock:
                 q = state["question"]
