@@ -382,7 +382,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();S.mode==='running'?pause('Space 키'):resume()}
   else if(e.code==='ArrowRight'||(e.key==='Enter'&&GATE)){skip=true;goGate()}
   else if(e.key==='Escape')closeDrawer();
-  else if(S.mode==='running'&&!CH)pause('화면에서 키 입력');
+
 });
 async function refresh(){S=await j('/state');const b=$('badge');b.textContent={running:'자동 진행',paused:'일시정지',tutoring:'과외 중'}[S.mode]||S.mode;b.className=S.mode==='running'?'':S.mode;$('why').textContent=S.mode!=='running'?S.reason:'';$('sp').value=S.speed;$('spv').textContent=S.speed}
 
