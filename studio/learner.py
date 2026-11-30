@@ -85,7 +85,7 @@ class Learner:
                 if f.endswith(".css"):
                     self._on("css", "observed", ev, f"{f} 적용", out)
             elif t == "VIDEO_CHUNK":
-                self._on("video", "observed", ev, f"{d.get('file')} Range 요청 {d.get('bytes')}바이트", out)
+                self._on("range", "observed", ev, f"{d.get('file')} Range 요청 {d.get('bytes')}바이트", out)
             elif t == "DOM_EVENT":
                 if d.get("event") == "timeupdate":
                     self._on("video", "observed", ev, f"timeupdate 초당 {d.get('rate')}회", out)
@@ -127,7 +127,7 @@ class Learner:
                     self._on("persist", "observed", ev, f"새로고침 뒤 localStorage 에서 {d.get('key')} = {v} 복원", out)
             elif t == "CHOICE":
                 if any(o.get("img") for o in d.get("options") or []):
-                    self._on("prototype", "impl", ev, "디자인 방향 · 와이어프레임 비교", out)
+                    self._on("prototype", "impl", ev, "디자인 방향 목업 비교", out)
                     self._on("uiux", "impl", ev, f"{d.get('question', '')}", out)
             elif t == "CONTEXT" and d.get("kind") == "goal":
                 self.request = d.get("text", "")

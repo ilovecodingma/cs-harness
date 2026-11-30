@@ -112,7 +112,7 @@ button{font:inherit;cursor:pointer}
   <div class="card svc"><div class="svcbar"><span class="d"></span><span class="d"></span><span class="d"></span><button id="rl" title="새로고침" disabled>↻</button><span id="run">서비스 미실행</span><a id="open" class="off">브라우저에서 열기 ↗</a></div>
     <div class="screen"><iframe id="app" title="실행 중인 서비스"></iframe>
       <div class="layer on" id="ph"><div class="wf"><i style="grid-column:1/3"></i><i></i><i style="grid-row:2/4;grid-column:2"></i><i></i></div><div class="big">구현된 서비스 없음</div><div>오른쪽 대화창에 만들 서비스의 요구사항을 입력하세요</div></div>
-      <div class="layer" id="choice"><div class="label">디자인 방향 · 와이어프레임</div><div class="q" id="cq"></div><div class="why" id="cw"></div><div id="opts"></div></div>
+      <div class="layer" id="choice"><div class="label">디자인 방향 · 목업</div><div class="q" id="cq"></div><div class="why" id="cw"></div><div id="opts"></div></div>
       <div class="layer" id="building"><div class="sp"></div><b id="bt">Claude 구현 중</b><small id="bs">0:00</small></div>
     </div></div>
   <div class="right"><div class="card" id="viz"></div>
@@ -139,7 +139,7 @@ async function send(){const t=$('q').value.trim();if(!t)return;$('q').value='';m
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});$('send').onclick=send;
 /* ---------- 서비스 화면 ---------- */
 function layer(id){['ph','choice','building'].forEach(x=>$(x).classList.toggle('on',x===id))}
-function openApp(quiet){autoLoad=true;$('app').src=APP+'?v='+Date.now();if(quiet&&BUILD)return;$('run').textContent=`${CUR?CUR.service.name:'서비스'} · 실행 중`;$('run').classList.add('on');$('open').classList.remove('off');$('rl').disabled=false;setTimeout(()=>autoLoad=false,2500)}
+function openApp(quiet){autoLoad=true;openMark=(EV[EV.length-1]||{id:0}).id;$('app').src=APP+'?v='+Date.now();if(quiet&&BUILD)return;$('run').textContent=`${CUR?CUR.service.name:'서비스'} · 실행 중`;$('run').classList.add('on');$('open').classList.remove('off');$('rl').disabled=false;setTimeout(()=>autoLoad=false,2500)}
 $('rl').onclick=()=>{reloadMark=(EV[EV.length-1]||{id:0}).id;beforeReload={...lastState};const f=$('app');f.src=f.src}
 $('open').onclick=()=>{if(window.pywebview&&pywebview.api&&pywebview.api.open_url)pywebview.api.open_url(APP);else window.open(APP,'_blank')};
 function showChoice(c){CHOICE=c;msg('t',esc(c.question)+(c.why?`<br><span style="color:var(--mu);font-size:14px">${esc(c.why)}</span>`:''));
@@ -169,7 +169,13 @@ function clickFlow(de){const tr=de.data.trace;setTimeout(()=>{const ev=EV.filter
   nodes.push({ic:'🖥',t:'렌더링',s:'DOM 변경 후 화면 갱신',r:inf});
   flowNodes(nodes,`클릭 이벤트 처리 흐름 · 「${esc(label)}」`,`<span class="tag obs" style="margin-left:auto">실측 · ${hhmmss(de.ts)}</span>`)},700)}
 function noListener(u){flowNodes([{ic:'👆',t:'사용자 입력',s:`click · 「${esc((u.data.text||u.data.target||'').slice(0,24))}」`,r:obs},{ic:'⚡',t:'이벤트 리스너',s:'대상 요소에 등록된 리스너 0개',cls:'none',r:'<span class="tag bad">0개</span>'},{ic:'🧩',t:'DOM 변경',s:'없음',r:obs}],'클릭 이벤트 · 등록된 이벤트 리스너 없음',`<span class="tag obs" style="margin-left:auto">실측 · ${hhmmss(u.ts)}</span>`)}
-let vidShown=0,knowQ=[],knowT,changed=false,refT,fbT;
+let vidShown=0,knowQ=[],knowT,changed=false,refT,fbT,openMark=0,loadShown=false;
+function loadView(pl){setTimeout(()=>{const rs=EV.filter(e=>e.id>openMark&&e.type==='HTTP_RESPONSE'&&e.data.file&&!String(e.data.file).startsWith('_mockups')),ch=EV.filter(e=>e.id>openMark&&e.type==='VIDEO_CHUNK');if(!rs.length)return;loadShown=true;
+  const kb=e=>{const m=String(e.data.body||'').match(/(\d+)바이트/);return m?` · ${Math.max(1,Math.round(m[1]/1024))}KB`:''};
+  const rows=rs.slice(0,8).map(e=>`<div><span>${e.data.status}</span><span>${esc(e.data.file)}${kb(e)}</span>${obs}</div>`).join('')+(ch.length?`<div><span>206</span><span>${esc(ch[0].data.file)} · Range 요청 ${Math.round(ch[0].data.bytes/1024)}KB 구간</span>${obs}</div>`:'');
+  viz(`<div class="vh"><h3>페이지 로드 · 브라우저가 받은 파일</h3><span class="tag obs">실측 · ${hhmmss(pl.ts)}</span></div><div class="label">HTTP 요청 → 웹 서버의 HTTP 응답(상태 코드 · 파일)</div><div class="tl">${rows}</div>
+   <div class="arch" style="margin-top:12px"><div class="ac"><b>웹 서버</b><small>HTTP 응답</small></div><div class="ac"><b>HTML · CSS</b><small>구조 · 스타일</small></div><div class="ac"><b>DOM</b><small>문서 구조</small></div><div class="ac"><b>렌더링</b><small>화면 표시(해석)</small></div></div>
+   <div class="legend"><span class="tag obs">관측</span>응답 코드 200 은 파일 전송 성공을 뜻하며, 기능 동작 여부는 조작으로 확인</div>`)},1500)}
 function finishBuild(text){clearTimeout(fbT);BUILD=null;changed=false;layer(null);openApp();msg('sys',`<b>구현 완료</b>${text?' · '+esc(text):''}`);vizOff()}function videoFlow(e){if(Date.now()-lastClickAt<6000||Date.now()-vidShown<8000)return;vidShown=Date.now();const m=e.data.media||{},ch=EV.filter(x=>x.type==='VIDEO_CHUNK').slice(-1)[0];
   const st=EV.filter(x=>x.type==='STATE'&&x.data.trace===e.data.trace).slice(0,1);
   const nodes=[{ic:'🌐',t:'웹 서버 · Range 요청',s:ch?`${esc(ch.data.file)} · ${Math.round(ch.data.bytes/1024)}KB 구간 응답`:'Range 요청',r:obs},{ic:'📦',t:'브라우저 버퍼',s:m.ahead!=null?`선행 버퍼 ${m.ahead}초`:'',r:obs},
@@ -231,6 +237,7 @@ function onEv(e){EV.push(e);if(EV.length>8000)EV.splice(0,2000);const d=e.data||
   if(e.type==='USER_INPUT'&&!d.handled){lastClickAt=Date.now();noListener(e)}
   if(e.type==='DOM_EVENT'&&d.by==='사용자'&&!isMedia(e)){lastClickAt=Date.now();clickFlow(e)}
   if(e.type==='DOM_EVENT'&&d.event==='timeupdate')videoFlow(e);
+  if(e.type==='PAGE_LOAD'&&autoLoad&&!loadShown&&!beforeReload)loadView(e);
   if(e.type==='PAGE_LOAD'&&beforeReload){msg('sys','새로고침 · 학습자 조작');reloadView(e)}
   if(e.type==='LESSON'&&d.done)setTimeout(roadmap,1500)}
 /* ---------- 시작 ---------- */
