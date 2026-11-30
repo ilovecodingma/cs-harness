@@ -270,6 +270,7 @@ body.keys #kmap{display:block}body.keys #flowbox,body.keys #lmap{display:none!im
 #kpop.open{display:block}#kpop .t{font-size:24px;font-weight:900}#kpop .m{font-size:17px;margin:6px 0 10px;line-height:1.5}
 #kpop .say{font-size:17px;background:#0b0e14;border:1px dashed var(--ac);border-radius:10px;padding:10px 12px;margin-bottom:10px}#kpop .say::before{content:"Claude 에게 이렇게 말하세요";display:block;font-size:12.5px;color:var(--ac);font-weight:800;margin-bottom:3px}
 #kpop .bt{display:flex;gap:8px;justify-content:flex-end}#kpop button{font-size:15px}
+#applink{color:var(--ac);text-decoration:underline;cursor:pointer}#applink:hover{color:#fff}
 </style>
 </head>
 <body>
@@ -819,7 +820,7 @@ $('histBtn').onclick=()=>openDrawer('hist');
 
 /* ===== 실제 서비스 ===== */
 let reloadT=null;
-function setApp(url){$('app').src=url;$('appwrap').style.display='';$('appph').style.display='none';$('appurl').textContent=url}
+function setApp(url){$('app').src=url;$('appwrap').style.display='';$('appph').style.display='none';$('appurl').innerHTML=`<a href="#" id="applink" title="실제 웹 브라우저에서 열기">${esc(url)} ↗</a>`;$('applink').onclick=ev=>{ev.preventDefault();if(window.pywebview&&pywebview.api&&pywebview.api.open_url)pywebview.api.open_url(url);else window.open(url,'_blank')}}
 function appGone(){$('appwrap').style.display='none';$('appph').style.display='';$('appph').textContent='서비스가 종료되었습니다.';$('appurl').textContent=''}
 
 /* ===== 이벤트 ===== */

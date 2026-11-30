@@ -95,6 +95,28 @@ class Api:
     def focus(self):
         bring_to_front()
 
+    def open_url(self, url):
+        """Studio 의 '실제 서비스' 주소를 누르면 실제 웹 브라우저에서 연다."""
+        import webbrowser
+        if str(url).startswith("http://127.0.0.1:"):
+            webbrowser.open_new(url)
+
+
+def reload_on_change(win):
+    """Studio 화면 파일이 바뀌면 창을 새로 고친다(녹화·수업 중에도 고친 화면이 바로 반영되게)."""
+    f = HERE / "static" / "index.html"
+    last = f.stat().st_mtime
+    while True:
+        time.sleep(1.5)
+        try:
+            m = f.stat().st_mtime
+            if m != last:
+                last = m
+                time.sleep(0.5)
+                win.evaluate_js("location.reload()")
+        except Exception:
+            pass
+
 
 def alive(port):
     try:
@@ -128,10 +150,11 @@ def main():
             time.sleep(0.1)
         if not port:
             sys.exit("Studio 서버가 켜지지 않았습니다.")
-        webview.create_window(TITLE, f"http://127.0.0.1:{port}/", js_api=Api(),
-                              width=a.w, height=a.h, x=a.x, y=a.y, min_size=(900, 600))
+        win = webview.create_window(TITLE, f"http://127.0.0.1:{port}/", js_api=Api(),
+                                    width=a.w, height=a.h, x=a.x, y=a.y, min_size=(900, 600))
         import threading
         threading.Thread(target=front_watcher, args=(port,), daemon=True).start()
+        threading.Thread(target=reload_on_change, args=(win,), daemon=True).start()
         if PIN:
             def pin_loop():
                 while True:
