@@ -165,6 +165,9 @@ def pre(p):
         st = call("/state")
     if st["mode"] not in ("running", "tutoring"):
         deny("일시정지가 풀리지 않아 작업을 시작하지 못했습니다.")
+    while st.get("hold_until", 0) > st.get("now", 0) and st["mode"] == "running":   # 방금 한 설명을 사람이 읽는 중
+        time.sleep(min(1.0, st["hold_until"] - st["now"]))
+        st = call("/state")
     explore = st["mode"] == "tutoring"
     # 이벤트 종류 결정(실제 상태를 보고 정한다)
     data = {"tool": tool}

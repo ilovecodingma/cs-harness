@@ -17,7 +17,7 @@ PORT = int(os.environ.get("CS_STUDIO_PORT", "0"))   # 0 이면 운영체제가 �
 lock = threading.Lock()
 events = []
 subs = []
-state = {"gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
+state = {"hold_until": 0.0, "gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
 seq = 0
 acks = set()                       # 화면이 다 보여 준 PRESENT 이벤트 id
 AUTO_ACK = os.environ.get("CS_AUTO_ACK") == "1"   # 시험용: 화면 없이 바로 확인 처리
@@ -28,7 +28,7 @@ def empty_feature_part():
     return {"limits": [], "problems": [], "options": [], "decision": None, "experiments": [], "verify": None}
 
 
-ctx = {"service": "", "concepts": [], "goal": None, "feature": None, "success": "", "seq": 0, "history": [], **empty_feature_part()}
+ctx = {"service": "", "map": [], "concepts": [], "goal": None, "feature": None, "success": "", "seq": 0, "history": [], **empty_feature_part()}
 
 # ---------- 시스템 구조: Claude 가 선언한 구성 요소와 연결. 실행 중 강조는 실제 관측 이벤트로 ----------
 arch = {"nodes": {}, "links": []}
@@ -80,6 +80,10 @@ def ctx_apply(b):
     with lock:
         if k == "service":
             ctx["service"] = text
+        elif k == "map":                 # 수업의 지도 표: 원하는 일 ↔ 맡는 부품
+            m = [r for r in ctx.setdefault("map", []) if r["want"] != text]
+            m.append({"want": text, "part": b.get("part", ""), "seen": b.get("seen", "")})
+            ctx["map"] = m
         elif k == "concept":             # 배우는 개념: 목적·기능이 바뀌어도 쌓여 간다(배운 순서)
             cs = [c for c in ctx.setdefault("concepts", []) if c["name"] != text]
             cs.append({"name": text, "means": b.get("means", ""), "why": b.get("why", ""), "stage": b.get("stage", ""),
@@ -116,7 +120,7 @@ def ctx_apply(b):
         snap = json.loads(json.dumps(ctx))
     if k != "show":
         ctx_save()
-        add_event("CONTEXT", {"kind": k, "text": text, **{x: b[x] for x in ("pro", "con", "why", "exp_kind", "result", "means", "stage") if b.get(x)}})
+        add_event("CONTEXT", {"kind": k, "text": text, **{x: b[x] for x in ("pro", "con", "why", "exp_kind", "result", "means", "stage", "part", "seen") if b.get(x)}})
     return snap
 
 
@@ -277,6 +281,9 @@ class H(BaseHTTPRequestHandler):
         b = self._body()
         if u.path == "/event":
             ev = add_event(b.get("type", "EVENT"), b.get("data"), b.get("step"), b.get("status", "ok"))
+            if ev["type"] == "EXPLAIN" and os.environ.get("CS_STEP_MODE") == "1":     # 사람은 한 번에 하나: 말을 읽을 시간 뒤에 행동
+                with lock:
+                    state["hold_until"] = max(state["hold_until"], now()) + max(3.0, len((b.get("data") or {}).get("text", "")) * 0.09)
             self._json({"id": ev["id"]})
         elif u.path == "/ack":
             with lock:

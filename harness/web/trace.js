@@ -127,6 +127,7 @@
   }
 
   /* ---- 이벤트 처리 함수 감싸기 ---- */
+  let LRUNS = 0;
   const RATES = {};
   function rateOf(k) { const now = performance.now(), a = RATES[k] = (RATES[k] || []).filter(x => now - x < 1000); return a.length; }
   function tick(k) { (RATES[k] = RATES[k] || []).push(performance.now()); }
@@ -139,7 +140,7 @@
     const user = /^(click|dblclick|input|change|submit|keydown|keyup|pointerdown|pointerup|mousedown|mouseup|touchstart|touchend)$/.test(type);
     return m[key] = function (ev) {
       const src = user ? `${type}@${desc(ev.currentTarget || target)}@${Math.random()}` : `${type}@${desc(ev.currentTarget || target)}`;
-      tick(type); const t = begin(src, user ? 'user' : (ev.target instanceof HTMLMediaElement ? 'media' : 'event'));
+      LRUNS++; tick(type); const t = begin(src, user ? 'user' : (ev.target instanceof HTMLMediaElement ? 'media' : 'event'));
       if (!t.quiet && !t.evSent) {
         t.evSent = true;
         const tg = ev.target, txt = tg && tg.innerText ? tg.innerText.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
@@ -189,6 +190,9 @@
   }
   IADD('error', ev => { if (ev.error && ev.error.__csSent) return; if (ev.target && ev.target !== window && ev.target.tagName) { push('ERROR', { message: `파일을 불러오지 못함: ${ev.target.src || ev.target.href}`, traceback: `파일을 불러오지 못함: <${desc(ev.target)}> ${ev.target.src || ev.target.href}` }, 'error'); return; } report(ev.error || ev.message, (ev.filename || '').split('/').pop(), ev.lineno); }, true);
   IADD('unhandledrejection', ev => report(ev.reason));
+  /* 사람이 누른 것은 받아 주는 곳이 없어도 기록한다(「눌러도 아무 일도 없음」 도 관측값) */
+  IADD('click', ev => { if (!ev.isTrusted) return; const n0 = LRUNS, tg = ev.target, txt = tg && tg.innerText ? tg.innerText.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+    nat.setTimeout(() => push('USER_INPUT', { event: 'click', target: desc(tg), sel: cssPath(tg), text: txt, handled: LRUNS > n0 }), 450); }, true);
   for (const k of ['log', 'warn', 'error']) console[k] = function (...a) { nat[k](...a); push('PROCESS_OUTPUT', { stream: k === 'log' ? 'stdout' : 'stderr', text: 'console.' + k + ': ' + a.map(x => typeof x === 'string' ? x : ser(x)).join(' ').slice(0, 500), trace: CUR ? CUR.id : null }, k === 'error' ? 'error' : 'ok'); };
 
   /* ---- 페이지가 받은 파일 ---- */

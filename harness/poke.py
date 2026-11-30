@@ -6,6 +6,7 @@
   python harness/poke.py type  "<선택자>" "<입력할 값>"                      입력하기
   python harness/poke.py read  ["<선택자>"]                                   화면 글자·상태 변수·영상 상태 읽기
   python harness/poke.py js    "<자바스크립트 식>" [--wait 초]               페이지에서 직접 실행(시험용: 예 영상 끝 근처로 이동)
+  python harness/poke.py wait  "<학습자에게 시킬 것>"                         학습자가 직접 누르거나 새로고침할 때까지 기다렸다가(최대 100초) 실제로 일어난 일 출력
 출력: 그 사이 실제로 일어난 일(이벤트·함수 호출·상태·화면 변화), 화면 글자, 상태 변수 값.
 """
 import os, sys, json, time, pathlib, urllib.request
@@ -20,6 +21,49 @@ def req(base, path, body=None):
     return json.loads(urllib.request.urlopen(r, timeout=5).read().decode("utf-8"))
 
 
+def wait_user(what):
+    port = os.environ.get("CS_STUDIO_PORT") or (RUN / "port.txt").read_text().strip()
+    st = f"http://127.0.0.1:{port}"
+    evs = req(st, "/events")
+    last = evs[-1]["id"] if evs else 0
+    req(st, "/event", {"type": "TRY_YOURSELF", "data": {"text": what}})
+    t0 = time.time()
+    got, trace, end = None, None, None
+    while time.time() - t0 < 100:
+        for e in req(st, f"/events?since={last}"):
+            last = e["id"]
+            d = e.get("data") or {}
+            if got is None and (e["type"] in ("USER_INPUT", "PAGE_LOAD")):
+                got, trace, end = e, d.get("trace"), time.time() + 2.5
+        if end and time.time() > end:
+            break
+        time.sleep(0.4)
+    req(st, "/event", {"type": "TRY_DONE", "data": {}})
+    if not got:
+        print("학습자가 아직 해 보지 않았습니다. 다시 기다리려면 같은 명령을 실행하세요.")
+        return 2
+    print("== 학습자가 직접 한 것 ==")
+    d = got["data"]
+    print(" · 새로고침" if got["type"] == "PAGE_LOAD" else f" · {d.get('event')} ← {d.get('target')} 「{d.get('text', '')}」" + ("" if d.get("handled") else "  (받아 준 곳 없음)"))
+    print("== 그 뒤 실제로 일어난 일 ==")
+    n = 0
+    for e in req(st, f"/events?since={got['id'] - 1}"):
+        dd = e.get("data") or {}
+        if e["type"] == "STATE":
+            print(f" · 메모리 {dd['name']}: {dd['before']} → {dd['after']}"); n += 1
+        elif e["type"] == "DOM_CHANGE":
+            print(f" · 화면 {dd['el']} {dd['what']} = {dd['value']}"); n += 1
+        elif e["type"] == "STORAGE":
+            print(f" · 저장소 {dd['op']} {dd['key']} = {dd.get('value', '')}"); n += 1
+        elif e["type"] == "ERROR":
+            print(f" · 오류 {dd.get('message')}"); n += 1
+        if n >= 15:
+            break
+    if n == 0:
+        print(" · (아무 일도 일어나지 않음: 이벤트를 받아 처리한 곳이 없음)")
+    return 0
+
+
 def main():
     a = sys.argv[1:]
     wait = 0.0
@@ -27,6 +71,8 @@ def main():
         i = a.index("--wait")
         wait = float(a[i + 1])
         del a[i:i + 2]
+    if a and a[0] == "wait":
+        return wait_user(" ".join(a[1:]))
     if not a or a[0] not in ("click", "type", "read", "js"):
         sys.exit(__doc__)
     op = a[0]
@@ -72,4 +118,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

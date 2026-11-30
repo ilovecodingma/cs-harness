@@ -18,13 +18,14 @@
   python harness/ctx.py ask "사람에게 물을 갈림길" --opt "안1::장점::단점[::_mockups/안1.html]" --opt "안2::장점::단점[::_mockups/안2.html]" [--why "왜 지금 정해야 하나"]
                                    ← 목적·기능 범위·부품(기술) 선택은 혼자 정하지 않고 사람에게 묻는다. 답할 때까지 기다렸다가 고른 답을 출력
   python harness/ctx.py wait       ← 답을 아직 못 받았으면 다시 기다리기
+  python harness/ctx.py map "원하는 일" --part "맡는 부품" --seen "실제로 본 것(실측)"   ← 수업의 지도 표에 한 줄(학습자가 고른 뒤)
   python harness/ctx.py show
 """
 import json, os, sys, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
-KINDS = ("ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
+KINDS = ("map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
 
 
 def studio_port():
@@ -86,6 +87,8 @@ def main():
     body = {"kind": kind}
     if kind == "option":
         body.update(pro=flag(args, "--pro"), con=flag(args, "--con"))
+    elif kind == "map":
+        body.update(part=flag(args, "--part"), seen=flag(args, "--seen"))
     elif kind == "concept":
         body.update(means=flag(args, "--means"), why=flag(args, "--why"), stage=flag(args, "--stage"))
     elif kind == "decide":
