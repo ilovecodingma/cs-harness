@@ -89,7 +89,7 @@ svg text{font-family:system-ui,"Malgun Gothic",sans-serif}
 .edge .ew{fill:var(--tx);font-size:13px;font-weight:600}
 #story{margin:8px 0 0;padding:6px 0 0;list-style:none;counter-reset:st;flex:1;min-height:150px;overflow:auto;font-size:16px;border-top:1px solid var(--line)}
 #story li{padding:6px 10px!important}
-#story:empty::after{content:"실제 요청이 들어오면, 그 요청이 지나간 길을 여기에 순서대로 적습니다.";color:var(--mu);font-size:13.5px;padding:4px 10px;display:block}
+#story:empty::after{content:"";color:var(--mu);font-size:13.5px;padding:4px 10px;display:block}
 #story li{counter-increment:st;padding:4px 10px;border-radius:8px;opacity:.5;transition:opacity .3s,background .3s}
 #story li::before{content:counter(st);display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--pn2);text-align:center;font-size:12.5px;line-height:22px;margin-right:10px;font-weight:700}
 #story li.cur{opacity:1;background:var(--okbg)}#story li.cur::before{background:var(--ok);color:#fff}
@@ -168,6 +168,12 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 .hist{padding:8px 0;border-bottom:1px solid var(--line)}.hist.q{color:var(--wa)}.hist small{color:var(--mu);margin-right:8px}
 .sel{outline:2px solid var(--wa)!important;outline-offset:1px}
 @media (max-width:1100px){#stage{grid-template-columns:1fr;grid-auto-rows:minmax(300px,1fr);overflow:auto}#gutter{display:none}#claude{grid-template-columns:1fr}#ptitle{font-size:20px}#pdetail.open{grid-template-columns:1fr 1fr}}
+/* 한 걸음씩: 사람이 '다음' 을 눌러야 진행 */
+#gate{display:none;position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:25;background:#141925;border:3px solid var(--ac);border-radius:18px;padding:14px 16px 14px 24px;box-shadow:0 14px 50px rgba(0,0,0,.55);align-items:center;gap:22px;max-width:92vw}
+#gate.open{display:flex;animation:fade .3s ease}
+#gate .gk{font-size:15px;font-weight:800;color:var(--ac)}#gate .gw{font-size:23px;font-weight:800;color:#eef2f8}
+#gate button{font-size:22px;font-weight:900;padding:12px 30px;border-radius:14px;background:var(--ac);color:#fff;border:0}
+#gate button:hover{filter:brightness(1.15)}
 /* 갈림길: Claude 가 사람에게 묻는다 */
 #cback{display:none;position:fixed;inset:0;background:rgba(5,7,12,.82);z-index:29}#cback.open{display:block}
 #choice{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1500px,92vw);max-height:92vh;overflow:auto;z-index:30;background:#141925;border:3px solid var(--wa);border-radius:22px;padding:26px 30px;box-shadow:0 20px 80px rgba(0,0,0,.6);color:#eef2f8}
@@ -201,10 +207,10 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 </header>
 
 <div id="purpose">
-  <div id="svc"><span class="k">만들고 있는 서비스</span><b id="svcname">아직 정해지지 않음</b><span id="svcdesc"></span><span id="pstep"></span><button id="pmore" style="margin-left:auto">자세히 ▾</button></div>
+  <div id="svc"><span class="k">만들고 있는 서비스</span><b id="svcname">—</b><span id="svcdesc"></span><span id="pstep"></span><button id="pmore" style="margin-left:auto">자세히 ▾</button></div>
   <div id="road"></div>
   <div id="chain">
-    <div class="ch goal"><div class="k">목적</div><div id="cgoal" class="t">목적이 정해지면 개발을 시작합니다</div></div>
+    <div class="ch goal"><div class="k">목적</div><div id="cgoal" class="t">—</div></div>
     <div class="arr">→</div>
     <div class="ch feat"><div class="k">그래서 필요한 기능</div><div id="ptitle" class="t">—</div></div>
     <div class="arr">→</div>
@@ -224,21 +230,22 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 </div>
 <div id="parking">
   <div class="panel" id="pService"><div class="ptitle"><b>실제 서비스</b><span id="appurl"></span></div>
-    <div id="appph">아직 실행 중인 서비스가 없습니다.<br><span style="font-size:13px">Claude 가 서비스를 띄우면 실제 화면이 여기에 나옵니다.</span></div>
+    <div id="appph">화면 준비 중</div>
     <div id="appwrap" style="display:none"><iframe id="app" title="실제 서비스 화면"></iframe></div></div>
   <div class="panel" id="pFlow"><div class="ptitle"><b>시스템 동작 흐름</b><span id="flowsub"></span></div>
-    <div id="flowbox"><svg id="svg"></svg><div id="flownote">상자 안의 요청·내용과 움직이는 값 = 실제 관측값</div></div><ol id="story"></ol><div id="pipe"><div class="row"><div class="stg" id="sg0"><div class="no">① 누른 것 · 알림</div><div class="h">이벤트</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg1"><div class="no">② 실행된 함수</div><div class="h">받은 값(파라미터)</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg2"><div class="no">③ 바뀐 값</div><div class="h">상태 변수</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg3"><div class="no">④ 바뀐 화면</div><div class="h">화면 요소</div><div class="v">—</div><div class="c"></div></div></div><div id="pcode"></div></div></div>
+    <div id="flowbox"><svg id="svg"></svg><div id="flownote">숫자 = 실제로 잰 값</div></div><ol id="story"></ol><div id="pipe"><div class="row"><div class="stg" id="sg0"><div class="no">① 누른 것 · 알림</div><div class="h">이벤트</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg1"><div class="no">② 실행된 함수</div><div class="h">받은 값(파라미터)</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg2"><div class="no">③ 바뀐 값</div><div class="h">상태 변수</div><div class="v">—</div><div class="c"></div></div><div class="stg" id="sg3"><div class="no">④ 바뀐 화면</div><div class="h">화면 요소</div><div class="v">—</div><div class="c"></div></div></div><div id="pcode"></div></div></div>
   <div class="panel" id="pCode"><div class="ptitle" id="codeh"><b>코드</b></div><div id="bar"></div><div class="pbody" id="codeb"></div></div>
   <div class="panel" id="pParams"><div class="ptitle"><b>파라미터와 반환값</b><span id="ptrace"></span></div><div class="pbody" id="sparams"></div></div>
   <div class="panel" id="pError"><div class="ptitle"><b style="color:var(--er)">오류</b><span id="errwhere"></span></div><div class="pbody" id="errbox"></div></div>
 </div>
 
 <div id="claude">
-  <div><div id="ctitle">💬 <b style="color:var(--tx)">Claude</b> <button id="histBtn" style="padding:0 8px;font-size:12px">이전 설명</button></div><div id="csay" class="mu">Claude 의 설명이 여기에 나옵니다.</div></div>
-  <div id="ask"><div id="selchip">화면의 상자·연결선·값·코드 줄을 누르면 그것에 대해 물을 수 있습니다.</div>
-    <div id="qrow"><textarea id="qtext" placeholder="궁금한 내용을 질문하세요. (Ctrl+Enter)"></textarea><button id="qsend">질문</button></div></div>
+  <div><div id="ctitle">💬 <b style="color:var(--tx)">Claude</b> <button id="histBtn" style="padding:0 8px;font-size:12px">이전 설명</button></div><div id="csay" class="mu"></div></div>
+  <div id="ask"><div id="selchip">궁금하면 물어보세요</div>
+    <div id="qrow"><textarea id="qtext" placeholder="질문 (Ctrl+Enter)"></textarea><button id="qsend">질문</button></div></div>
 </div>
 
+<div id="gate"><div><div class="gk">Claude 가 다음에 할 일</div><div class="gw" id="gw"></div></div><button id="ggo">다음 ▶</button></div>
 <div id="cback"></div><div id="choice"><div class="ck">🙋 Claude 가 묻습니다 — 고르신 대로 진행합니다</div><div class="cq" id="cq"></div><div class="cw" id="cw"></div><div class="opts" id="copts"></div><div class="free"><input id="cfree" placeholder="다른 생각이 있으면 직접 쓰세요 (Enter)"></div><div class="done" id="cdone"></div></div>
 <div id="tabs">
   <button data-d="code">소스코드</button><button data-d="tree">프로젝트 구조</button><button data-d="params">파라미터<span class="cnt" id="cnt-tr"></span></button><button data-d="log">실행 로그<span class="cnt" id="cnt-log"></span></button><button data-d="hist">이전 설명<span class="cnt" id="cnt-h"></span></button>
@@ -278,12 +285,12 @@ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():documen
 
 /* ===== 제어 ===== */
 const pause=r=>post('/pause',{reason:r||'화면에서 일시정지'}),resume=()=>post('/resume');
-$('bp').onclick=()=>pause();$('br').onclick=resume;$('bn').onclick=()=>{skip=true};
+$('bp').onclick=()=>pause();$('br').onclick=resume;$('bn').onclick=()=>{skip=true;if(typeof goGate==='function')goGate()};
 $('sp').oninput=e=>{$('spv').textContent=e.target.value;S.speed=+e.target.value;post('/speed',{speed:+e.target.value})};
 document.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA'].includes(e.target.tagName)){if(e.target.id==='qtext'&&e.key==='Enter'&&e.ctrlKey){e.preventDefault();ask()}return}
   if(e.code==='Space'){e.preventDefault();S.mode==='running'?pause('Space 키'):resume()}
-  else if(e.code==='ArrowRight')skip=true;
+  else if(e.code==='ArrowRight'||(e.key==='Enter'&&GATE)){skip=true;goGate()}
   else if(e.key==='Escape')closeDrawer();
   else if(S.mode==='running'&&!CH)pause('화면에서 키 입력');
 });
@@ -291,7 +298,7 @@ async function refresh(){S=await j('/state');const b=$('badge');b.textContent={r
 
 /* ===== 선택 → 질문 ===== */
 function select(sel,el){document.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));SEL=sel;if(el)el.classList.add('sel');
-  $('selchip').innerHTML=sel?`선택한 것: <b>${esc(sel.label)}</b> <span class="mu">(${esc(sel.type)})</span> <a href="#" id="unsel" style="color:var(--mu)">해제</a>`:'화면의 상자·연결선·값·코드 줄을 누르면 그것에 대해 물을 수 있습니다.';
+  $('selchip').innerHTML=sel?`선택한 것: <b>${esc(sel.label)}</b> <span class="mu">(${esc(sel.type)})</span> <a href="#" id="unsel" style="color:var(--mu)">해제</a>`:'궁금하면 물어보세요';
   const u=$('unsel');if(u)u.onclick=ev=>{ev.preventDefault();select(null)}}
 $('qtext').addEventListener('focus',()=>{if(S.mode==='running')pause('질문 작성 중')});
 async function ask(){const t=$('qtext').value.trim();if(!t)return;await post('/ask',{text:t,selected:SEL});$('qtext').value='';refresh()}
@@ -304,17 +311,17 @@ function peekDetail(){if(detailPinned)return;$('pdetail').classList.add('open');
 function drawCtx(c,hot){CTX=c||{};
   const goal=c.goal?c.goal.text:'',feat=c.feature?c.feature.text:'',prob=c.verify?null:(LASTPROB&&[...(c.problems||[]),...(c.limits||[])].includes(LASTPROB)?LASTPROB:((c.limits||[]).slice(-1)[0]||(c.problems||[]).slice(-1)[0]));
   // 무엇을 만드는가: 서비스 이름·설명, 지금까지 만든 기능 → 지금 만드는 기능
-  const [sn,...sd]=String(c.service||'').split(/\s+[—-]\s+/);$('svcname').textContent=sn||'아직 정해지지 않음';$('svcdesc').textContent=sd.join(' — ');
+  const [sn,...sd]=String(c.service||'').split(/\s+[—-]\s+/);$('svcname').textContent=sn||'—';$('svcdesc').textContent=sd.join(' — ');
   const short=t=>{t=String(t||'').replace(/\([^)]*\)/g,'').split(/\s\+\s/)[0].replace(/\s+/g,' ').trim();return t.length>22?t.slice(0,22)+'…':t};
   const hist=(c.history||[]).filter(h=>h.feature);$('road').innerHTML=(hist.length||feat)?[...hist.map(h=>`<span class="${h.verify&&h.verify.result==='pass'?'done':''}" title="${esc(h.feature.text)}">${h.verify&&h.verify.result==='pass'?'✓ ':''}${esc(short(h.feature.text))}</span>`),
     feat?`<span class="${c.verify&&c.verify.result==='pass'?'done':'now'}" title="${esc(feat)}">${c.verify&&c.verify.result==='pass'?'✓ ':'지금 ▸ '}${esc(short(feat))}</span>`:''].filter(Boolean).join('<i>→</i>'):'';
-  $('pstep').textContent=feat?`${STEP?STEP+' · ':''}지금 만드는 기능`:(goal?'기능을 정하는 중':'목적이 정해지면 개발을 시작합니다');
+  $('pstep').textContent=feat?`${STEP?STEP+' · ':''}지금 만드는 기능`:(goal?'기능을 정하는 중':'—');
   const title=feat||'—';
-  $('cgoal').textContent=goal||'목적이 정해지면 개발을 시작합니다';
+  $('cgoal').textContent=goal||'—';
   if($('ptitle').textContent!==title){$('ptitle').textContent=title;$('ptitle').classList.remove('fade');void $('ptitle').offsetWidth;$('ptitle').classList.add('fade')}
   // 기술은 목적·기능에서 나온다: 지금 기능을 위해 꺼낸 개념(없으면 선택한 기술), 없으면 비워 둔다
   const fid=c.feature&&c.feature.id,cs=(c.concepts||[]).filter(x=>x.feature===fid),cc=cs[cs.length-1];
-  const tech=cc?cc.name:(c.decision?c.decision.text:'');$('lname').textContent=tech||'필요해지는 순간에 나옵니다';$('lmeans').textContent=cc?[cc.means,cc.why?'왜: '+cc.why:''].filter(Boolean).join(' · '):(c.decision&&c.decision.why||'');
+  const tech=cc?cc.name:(c.decision?c.decision.text:'');$('lname').textContent=tech||'—';$('lmeans').textContent=cc?[cc.means,cc.why?'왜: '+cc.why:''].filter(Boolean).join(' · '):(c.decision&&c.decision.why||'');
   document.querySelector('#chain .tech').classList.toggle('empty',!tech);
   {const st=cc?(cc.stage||(/이벤트|event/i.test(cc.name)?'event':/함수|파라미터|인자|매개/.test(cc.name)?'function':/상태|변수/.test(cc.name)?'state':/DOM|화면|렌더/.test(cc.name)?'screen':'')):'';
    document.querySelectorAll('.stg').forEach((x,i)=>x.classList.toggle('focus',['event','function','state','screen'][i]===st))}
@@ -400,7 +407,7 @@ function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth
   ROUTEIDX={};const rkeys=Object.keys(ROUTES).slice(-4);rkeys.forEach((k,i)=>ROUTEIDX[k]=i);
   for(const [id,n] of Object.entries(ARCH.nodes)){const p=POS[id];if(!p)continue;const inner=NWc-30;
     let body='';if(WK.includes(n.kind)){const L=WL[n.kind]||[];
-      body+=[0,1].map(i=>`<text class="wl${i?'':' big'}" id="wl-${esc(id)}-${i}" x="${p.x+16}" y="${p.y+82+i*24}">${esc(fitW(L[i]||(i?'':'아직 일하지 않음'),i?14:16,NWc-30))}</text>`).join('')+(n.why?`<text class="why" x="${p.x+16}" y="${p.y+134}">${esc(fitW('왜 생겼나: '+n.why,13,NWc-30))}</text>`:'')}
+      body+=[0,1].map(i=>`<text class="wl${i?'':' big'}" id="wl-${esc(id)}-${i}" x="${p.x+16}" y="${p.y+82+i*24}">${esc(fitW(L[i]||(i?'':'—'),i?14:16,NWc-30))}</text>`).join('')+(n.why?`<text class="why" x="${p.x+16}" y="${p.y+134}">${esc(fitW('왜 생겼나: '+n.why,13,NWc-30))}</text>`:'')}
     else if(WEBAPP){}else{
     if(n.kind==='server'){body+=`<text class="hd" x="${p.x+16}" y="${p.y+80}">들어온 요청 → 실행된 함수 (실측)</text>`;
       body+=rkeys.length?rkeys.map((k,i)=>`<g class="rt" id="rt-${i}"><text class="rt" x="${p.x+16}" y="${p.y+102+i*40}">${esc(fitW(k,13,inner))}</text><text class="rt" x="${p.x+30}" y="${p.y+120+i*40}">${esc(fitW('→ '+(ROUTES[k].length?ROUTES[k].join(', '):'(함수 호출 없음)'),13,inner-14))}</text></g>`).join(''):`<text class="hd" x="${p.x+16}" y="${p.y+102}">아직 요청이 없습니다</text>`}
@@ -412,7 +419,7 @@ function drawFlow(){const box=$('flowbox');if(!box.isConnected||!box.clientWidth
     h+=`<g class="node${Date.now()/1000-(n.added||0)<8?' new':''}" id="n-${esc(id)}" data-id="${esc(id)}"><rect class="card" x="${p.x}" y="${p.y}" width="${NWc}" height="${p.h}" rx="14"/>${icon(n.kind,p.x+14,p.y+14)}`+
       `<text class="t1" x="${p.x+62}" y="${p.y+30}" style="font-size:${lp}px">${esc(fitW(n.label||id,lp,lw))}</text><text class="t2" x="${p.x+62}" y="${p.y+50}">${esc(fitW(KLABEL[n.kind]||'',13,lw))}</text>${body}`+
       `${WEBAPP?'':`<text class="live" id="live-${esc(id)}" x="${p.x+16}" y="${p.y+p.h-12}"></text>`}<title>${esc((n.label||id)+' — '+(n.role||''))}</title></g>`}
-  if(!Object.keys(ARCH.nodes).length)h+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8e97a8" font-size="15">구조는 기능이 필요해질 때 하나씩 생깁니다.</text>`;
+  if(!Object.keys(ARCH.nodes).length)h+='';
   svg.innerHTML=h;
   svg.querySelectorAll('.node').forEach(g=>g.onclick=()=>{manual();const n=ARCH.nodes[g.dataset.id];select({type:'구성 요소',id:g.dataset.id,label:n.label,role:n.role,files:n.files},g);if((n.files||[]).length)openDrawer('code',n.files[0])});
   svg.querySelectorAll('.edge').forEach(g=>g.onclick=()=>{manual();const l=ARCH.links[+g.dataset.i];select({type:'연결',label:`${ARCH.nodes[l.from]?.label||l.from} → ${ARCH.nodes[l.to]?.label||l.to}`,data:l.data},g)});
@@ -709,6 +716,8 @@ function on(e){const d=e.data||{};
   if(e.type==='PRESENT'&&!(e.backlog&&e.acked))enqueue({kind:'present',e});
   if(e.type==='EXPLAIN')say(d.text,false,e.ts);
   if(e.type==='CHOICE'&&!e.backlog)openChoice(d);
+  if(e.type==='GATE'&&!e.backlog)openGate(d);
+  if(e.type==='GATE_GO')closeGate();
   if(e.type==='CHOICE_ANSWER'){if(!e.backlog)closeChoice(d);say('🙋 사람이 고른 것: '+d.answer,false,e.ts)}
   if(e.type==='QUESTION')say(d.text,true,e.ts);
   if(e.type==='STEP_STARTED'){STEP=e.step;j('/context').then(c=>drawCtx(c))}
@@ -721,8 +730,13 @@ function on(e){const d=e.data||{};
   if(['CREATE_FILE','WRITE_CODE','MODIFY_CODE'].includes(e.type)&&d.path){fresh.add(d.path);setTimeout(()=>fresh.delete(d.path),6000)}
   if(['PAUSE','RESUME','QUESTION'].includes(e.type))refresh();
 }
-let CH=null;
-function openChoice(c){CH=c;$('cq').textContent=c.question;$('cw').textContent=c.why?'왜 지금 정해야 하나: '+c.why:'';$('cdone').textContent='';
+let GATE=null;
+function openGate(g){GATE=g;$('gw').textContent=g.what||'';$('gate').classList.add('open')}
+function closeGate(){GATE=null;$('gate').classList.remove('open')}
+async function goGate(){if(!GATE)return;await post('/gate/go',{});if(S.mode!=='running')resume()}
+$('ggo').onclick=goGate;
+var CH=null;
+function openChoice(c){CH=c;$('cq').textContent=c.question;$('cw').textContent=c.why||'';$('cdone').textContent='';
   $('copts').innerHTML=(c.options||[]).map((o,i)=>`<button class="op" data-i="${i}"><span class="no">안 ${i+1}</span><b>${esc(o.text)}</b>${o.img?`<div class="pv" data-img="${esc(o.img)}"><span class="tag">예시 그림</span></div>`:''}${o.pro?`<span class="pc p"><i>좋은 점</i>${esc(o.pro)}</span>`:''}${o.con?`<span class="pc c"><i>아쉬운 점</i>${esc(o.con)}</span>`:''}</button>`).join('');
   $('copts').querySelectorAll('.op').forEach(b=>b.onclick=()=>answerChoice(c.options[+b.dataset.i].text,false));$('choice').classList.add('open');$('cback').classList.add('open');
   $('copts').querySelectorAll('.pv').forEach(async pv=>{const f=await j('/file?path='+encodeURIComponent(pv.dataset.img)).catch(()=>({}));if(!f.text)return;const fr=document.createElement('iframe');fr.setAttribute('sandbox','');fr.srcdoc=f.text;pv.prepend(fr);const fit=()=>fr.style.transform=`scale(${pv.clientWidth/1280})`;fit();setTimeout(fit,300)})}

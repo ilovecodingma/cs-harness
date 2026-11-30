@@ -17,7 +17,7 @@ PORT = int(os.environ.get("CS_STUDIO_PORT", "0"))   # 0 이면 운영체제가 �
 lock = threading.Lock()
 events = []
 subs = []
-state = {"choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
+state = {"gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
 seq = 0
 acks = set()                       # 화면이 다 보여 준 PRESENT 이벤트 id
 AUTO_ACK = os.environ.get("CS_AUTO_ACK") == "1"   # 시험용: 화면 없이 바로 확인 처리
@@ -225,6 +225,10 @@ class H(BaseHTTPRequestHandler):
         elif u.path == "/choice":
             with lock:
                 self._json(state["choice"] or {})
+        elif u.path == "/gate":
+            with lock:
+                g = state["gate"]
+                self._json(g if g and g["id"] == int(q.get("id", ["0"])[0]) else {"open": True})
         elif u.path == "/arch":
             with lock:
                 self._json(arch)
@@ -295,6 +299,33 @@ class H(BaseHTTPRequestHandler):
             add_event("QUESTION", q)
             save_state()
             self._json(q)
+        elif u.path == "/gate":                       # 한 걸음씩: Claude 의 다음 작업은 사람이 '다음' 을 눌러야 시작
+            with lock:
+                state["gseq"] += 1
+                g = {"id": state["gseq"], "what": b.get("what", ""), "tool": b.get("tool", ""), "open": not state["stepmode"]}
+                state["gate"] = g
+            if not g["open"]:
+                add_event("GATE", g)
+            self._json(g)
+        elif u.path == "/gate/go":
+            with lock:
+                g = state["gate"]
+                if g and not g["open"]:
+                    g["open"] = True
+                    opened = True
+                else:
+                    opened = False
+            if opened:
+                add_event("GATE_GO", {"id": g["id"]})
+            self._json({"ok": opened})
+        elif u.path == "/stepmode":
+            with lock:
+                state["stepmode"] = bool(b.get("on"))
+                g = state["gate"]
+                if not state["stepmode"] and g and not g["open"]:
+                    g["open"] = True
+            save_state()
+            self._json({"stepmode": state["stepmode"]})
         elif u.path == "/choice":                     # Claude 가 갈림길에서 사람에게 묻는다(목적·기능·부품 선택)
             with lock:
                 state["cseq"] += 1

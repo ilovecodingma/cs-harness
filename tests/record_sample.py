@@ -17,7 +17,7 @@ PROMPT = pathlib.Path(sys.argv[4]).read_text(encoding="utf-8")
 PROMPT = " ".join(l.strip() for l in PROMPT.splitlines() if l.strip())   # Windows cmd 는 인자 안 줄바꿈에서 끊는다 → 한 줄로
 QUESTION = sys.argv[5] if len(sys.argv) > 5 else ""
 ENV = {k: v for k, v in os.environ.items() if k not in ("CS_STUDIO_PORT", "CS_AUTO_ACK")}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1")
+ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1", CS_STEP_MODE="1")
 LIMIT = 2700
 
 
