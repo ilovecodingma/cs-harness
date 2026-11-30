@@ -111,7 +111,7 @@ def main():
             shot("1바퀴_해결")
             pg.locator("button.go", has_text="다음").click()
             # 2바퀴: 완료 기록(실패 경로를 시험)
-            click_text(".it.ch button.o", "기억")
+            click_text(".it.ch button.o", "완료")
             send_order()
             wait_build()
             shot("완료표시_결과")

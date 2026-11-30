@@ -23,7 +23,7 @@
   python harness/ctx.py key  "키워드" --need "요구사항" --means "한 줄 뜻" --say "Claude 에게 이렇게 말하세요" [--part events|memory|screen|video|files|browserstore] [--next]
                                    ← 그 요구사항을 맡는 기술 키워드 노드 하나(--part 를 주면 실측값이 노드에 붙는다, --next 는 다음 차시 예고)
   python harness/ctx.py listen      ← 수업 중 학습자의 지시·판단·질문을 기다림(최대 100초). 오면 출력, 수업이 끝났으면 「수업 끝」
-  python harness/ctx.py built "무엇을 만들었/바꿨는지 한 줄"     ← 지시받은 것을 다 만들었음(수업 화면이 앱을 새로 열고 학습자가 써 본다)
+  python harness/ctx.py built "구현·변경 내용(전문 용어로 한 줄)"     ← 지시받은 구현 완료(수업 화면이 앱을 다시 열고 학습자가 테스트)
   python harness/ctx.py diag  "원인 한 줄(실측 근거)" --part events|memory|screen|video|files|browserstore --say "다음에 이렇게 시키면 됨"
                                    ← 학습자가 「아직 안 돼요」라고 했을 때 원인 진단
   python harness/ctx.py show
@@ -80,13 +80,13 @@ def main():
             st = json.loads(urllib.request.urlopen(base + "/lesson/state", timeout=3).read().decode("utf-8"))
             m = json.loads(urllib.request.urlopen(urllib.request.Request(base + "/lesson/take", data=b"{}", headers={"Content-Type": "application/json"}), timeout=3).read().decode("utf-8")).get("msg")
             if m and m.get("kind") == "지시":
-                print(f"[학습자 지시 · 바퀴 {m.get('round')}] {m.get('text')}")
-                print(f"(학습자가 풀려는 문제: {m.get('problem', '')})")
+                print(f"[학습자 지시 · {m.get('round')}회차] {m.get('text')}")
+                print(f"(요구사항: {m.get('problem', '')})")
                 print("docs/lessons 의 개발 지침대로: 지시한 것만 가장 단순하게 workspace 에 만들고, 다 되면 ctx.py built → 쓰인 기술 ctx.py key 1~2개 → 다시 listen.")
                 return
             if m and m.get("kind") == "판단":
-                print(f"[학습자 판단 · 바퀴 {m.get('round')}] 아직 안 됨: {m.get('text')}")
-                print(f"(문제: {m.get('problem', '')} / 마지막 지시: {m.get('order', '')})")
+                print(f"[학습자 판단 · {m.get('round')}회차] 미충족: {m.get('text')}")
+                print(f"(요구사항: {m.get('problem', '')} / 마지막 지시: {m.get('order', '')})")
                 print(f"(화면이 실측한 것: {m.get('seen', '')})")
                 print("실제 파일과 poke.py read 로 원인을 확인하고, 코드는 고치지 말고 ctx.py diag 로 원인·구성 요소·「이렇게 시키기」를 남긴 뒤 키워드 ctx.py key 1~2개 → 다시 listen.")
                 return
