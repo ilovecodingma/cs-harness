@@ -151,8 +151,8 @@ function showChoice(c){CHOICE=c;msg('t',esc(c.question)+(c.why?`<br><span style=
   $('opts').querySelectorAll('.opt').forEach(b=>b.onclick=async()=>{const o=c.options[+b.dataset.i];msg('s',esc(o.text));await post('/choice/answer',{id:c.id,answer:o.text})})}
 function endChoice(){const img=CHOICE&&CHOICE.options.some(o=>o.img);CHOICE=null;if(img)layer(BUILD?'building':(APP&&$('app').src?null:'ph'));else vizOff()}
 /* ---------- 보조 영역(장면) ---------- */
-function viz(html){const v=$('viz');v.innerHTML=html;v.classList.add('on','fade');setTimeout(()=>v.classList.remove('fade'),500)}
-function vizOff(){$('viz').classList.remove('on')}
+function viz(html){const v=$('viz');v.innerHTML=html;v.classList.add('on','fade');setTimeout(()=>v.classList.remove('fade'),500);requestAnimationFrame(()=>$('msgs').scrollTop=1e9)}
+function vizOff(){$('viz').classList.remove('on');requestAnimationFrame(()=>$('msgs').scrollTop=1e9)}
 function modInfo(id){if(!CUR)return null;for(const p of CUR.parts){for(const m of p.modules)if(m.id===id)return m;if(p.bridge&&p.bridge.id===id)return{id,name:p.bridge.name,goals:[p.bridge]}}return null}
 function conceptCard(){const m=modInfo(curModule);if(!m){vizOff();return}const ts=[...new Set(m.goals.flatMap(g=>g.techs))].slice(0,4).map(t=>CUR.techs[t]).filter(Boolean);
   viz(`<div class="vh"><span class="tag con">개념</span></div><h3 style="margin-bottom:12px">${esc(m.id)} ${esc(m.name)} · 관련 기술</h3><div class="concept">${ts.map(t=>`<div><b>${esc(t.name)}</b><span>${esc(t.means)}</span></div>`).join('')}</div>
