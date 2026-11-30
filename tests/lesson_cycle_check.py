@@ -3,7 +3,8 @@
 실제 Claude 가 docs/curriculum/수업지침.md 대로 대화·구현한다. 정해진 대본·버튼 진행 없이 학습자의 말만으로 진행되는지 본다.
 사용자 화면에 창을 띄우지 않는다. 단계마다 캡처, 끝나면 학습자 기록(learner.json)과 workspace 를 남기고 원래대로 복구.
 사용: python -X utf8 tests/lesson_cycle_check.py <캡처폴더> [소재폴더=.harness/assets/workout_lesson] [--record 녹화.mp4]
---record: 창 없는 대신 오른쪽 모니터에 전체 화면으로 띄우고 그 모니터를 녹화한다(구현 대기 구간 시각은 marks.json 으로 남겨 편집에서 빨리 감기)."""
+--record: 화면에 창을 띄우지 않고 창 없는 브라우저가 자기 화면(1920×1080)을 직접 녹화한다. 사용자 모니터·다른 창이 영상에 들어갈 수 없다.
+          구현 대기 구간 시각은 marks.json 으로 남겨 편집에서 빨리 감기."""
 import json, os, sys, time, shutil, subprocess, pathlib, tempfile, urllib.request
 import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
@@ -53,32 +54,14 @@ def main():
             time.sleep(0.2)
         base = "http://127.0.0.1:" + (RUN / "port.txt").read_text().strip()
         with sync_playwright() as pw:
+            br = pw.chromium.launch(channel="msedge", headless=True, args=["--autoplay-policy=no-user-gesture-required"])
             if REC:
-                br = pw.chromium.launch(channel="msedge", headless=False, args=["--autoplay-policy=no-user-gesture-required", "--window-position=1920,0", "--kiosk"])
-                pg = br.new_context(no_viewport=True).new_page()
+                vctx = br.new_context(viewport={"width": 1920, "height": 1080}, record_video_dir=str(SHOT / "vid"), record_video_size={"width": 1920, "height": 1080})
+                pg = vctx.new_page()
+                REC_T0[0] = time.time()
             else:
-                br = pw.chromium.launch(channel="msedge", headless=True, args=["--autoplay-policy=no-user-gesture-required"])
                 pg = br.new_page(viewport={"width": 1916, "height": 1000})
             pg.goto(base + "/lesson.html")
-            rec = None
-            if REC:                                   # 오른쪽 모니터 전체 화면 강제 + 녹화 전 확인(다른 창이 보이면 녹화하지 않음)
-                from PIL import ImageGrab
-                cdp = pg.context.new_cdp_session(pg)
-                wid = cdp.send("Browser.getWindowForTarget")["windowId"]
-                cdp.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "normal"}})
-                cdp.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"left": 1920, "top": 0, "width": 1920, "height": 1080}})
-                cdp.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "fullscreen"}})
-                time.sleep(3)
-                im = ImageGrab.grab(bbox=(1920, 0, 3840, 1080), all_screens=True)
-                im.save(SHOT / "preflight.png")
-                top, bot = im.getpixel((960, 6)), im.getpixel((960, 1074))
-                if sum(top) < 740 or abs(bot[0] - 0xee) > 12 or abs(bot[2] - 0xf6) > 12:
-                    raise SystemExit(f"오른쪽 모니터가 수업 화면만으로 채워지지 않아 녹화하지 않음(top={top}, bottom={bot})")
-                rec = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-f", "gdigrab", "-framerate", "15", "-offset_x", "1920", "-offset_y", "0",
-                                        "-video_size", "1920x1080", "-draw_mouse", "0", "-i", "desktop", "-c:v", "libx264", "-preset", "ultrafast",
-                                        "-crf", "18", "-pix_fmt", "yuv420p", REC], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=open(SHOT / "ffmpeg.log", "w"))
-                REC_T0[0] = time.time() + 0.4
-                globals().setdefault("RECS", []).append(rec)
             subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "harness" / "run.py"), "web", "workspace"], env=ENV, cwd=ROOT, capture_output=True)
             tutor = subprocess.Popen(["claude", "-p", tutor_prompt(), "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Bash(python:*)", "--max-turns", "400"],
                                      cwd=ROOT, env=ENV, stdout=open(SHOT / "claude.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT, shell=(os.name == "nt"))
@@ -214,9 +197,13 @@ def main():
             log("켜진 기술:", ", ".join(f"{k}({v['state']})" for k, v in lr.get("techs", {}).items()))
             log("아키텍처:", lr.get("arch"), "모듈:", lr.get("module"))
             log("종료")
-            if rec:
-                rec.stdin.write(b"q"); rec.stdin.flush(); rec.wait(60)
+            if REC:
+                vpath = pg.video.path()
+                vctx.close()
                 (SHOT / "marks.json").write_text(json.dumps({"t0": REC_T0[0], "build": MARKS}), encoding="utf-8")
+                subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y", "-i", str(vpath), "-c:v", "libx264", "-preset", "slow", "-crf", "18",
+                                "-pix_fmt", "yuv420p", "-r", "25", REC], check=True)
+                log("녹화 저장:", REC)
             br.close()
     finally:
         (SHOT / "log.txt").write_text("\n".join(LOG), encoding="utf-8")
