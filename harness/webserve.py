@@ -140,7 +140,7 @@ class H(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
         data = p.read_bytes()
         relws = p.relative_to(WS).as_posix() if WS in p.parents else p.name
-        if p.suffix == ".html":
+        if p.suffix == ".html" and not relws.startswith("_mockups/"):   # 갈림길 예시 그림은 서비스가 아니므로 계측하지 않는다
             t = data.decode("utf-8", "replace")
             tag = '<script src="/__cs/trace.js"></script>'
             m = re.search(r"<head[^>]*>", t, re.I)

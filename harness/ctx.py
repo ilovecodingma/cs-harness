@@ -22,6 +22,8 @@
   python harness/ctx.py need "요구사항(기능)"                                     ← 키워드 노드 맵에 요구사항 줄 하나
   python harness/ctx.py key  "키워드" --need "요구사항" --means "한 줄 뜻" --say "Claude 에게 이렇게 말하세요" [--part events|memory|screen|video|files|browserstore] [--next]
                                    ← 그 요구사항을 맡는 기술 키워드 노드 하나(--part 를 주면 실측값이 노드에 붙는다, --next 는 다음 차시 예고)
+  python harness/ctx.py module 1.4 --goal 05 --feature "완료 표시"   ← 학습자 요구사항을 커리큘럼(docs/curriculum/move.json) 모듈·실무 목표에 짝지음
+  python harness/ctx.py end         ← 학습자가 수업을 마치겠다고 했을 때
   python harness/ctx.py listen      ← 수업 중 학습자의 지시·판단·질문을 기다림(최대 100초). 오면 출력, 수업이 끝났으면 「수업 끝」
   python harness/ctx.py built "구현·변경 내용(전문 용어로 한 줄)"     ← 지시받은 구현 완료(수업 화면이 앱을 다시 열고 학습자가 테스트)
   python harness/ctx.py diag  "원인 한 줄(실측 근거)" --part events|memory|screen|video|files|browserstore --say "다음에 이렇게 시키면 됨"
@@ -32,7 +34,7 @@ import json, os, sys, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
-KINDS = ("listen", "built", "diag", "need", "key", "map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
+KINDS = ("listen", "built", "diag", "module", "end", "need", "key", "map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
 
 
 def studio_port():
@@ -79,6 +81,10 @@ def main():
         while time.time() - t0 < 100:
             st = json.loads(urllib.request.urlopen(base + "/lesson/state", timeout=3).read().decode("utf-8"))
             m = json.loads(urllib.request.urlopen(urllib.request.Request(base + "/lesson/take", data=b"{}", headers={"Content-Type": "application/json"}), timeout=3).read().decode("utf-8")).get("msg")
+            if m and m.get("kind") == "말":
+                print(f"[학습자] {m.get('text')}")
+                print("수업 지침(docs/curriculum/수업지침.md)대로 대화하라: 요구사항이면 module → goal → feature 후 구현, 질문이면 say.py 로 답, 예측을 물을 땐 질문으로. 끝나면 다시 listen.")
+                return
             if m and m.get("kind") == "지시":
                 print(f"[학습자 지시 · {m.get('round')}회차] {m.get('text')}")
                 print(f"(요구사항: {m.get('problem', '')})")
@@ -121,6 +127,23 @@ def main():
         c = json.loads(urllib.request.urlopen(req, timeout=3).read().decode("utf-8"))
         print(f"Studio 에 물었습니다({c['id']}). 사람이 고를 때까지 기다립니다…", flush=True)
         sys.exit(wait_answer(base, c["id"]))
+    if kind == "module":
+        base = f"http://127.0.0.1:{studio_port()}"
+        b = {"module": flag(args, "--module"), "goal": flag(args, "--goal"), "feature": flag(args, "--feature")}
+        if not b["module"] and args:
+            b["module"] = args.pop(0)
+        if not b["module"]:
+            sys.exit("모듈 번호가 필요합니다. 예: python harness/ctx.py module 1.4 --goal 05 --feature \"운동 완료 표시\"")
+        urllib.request.urlopen(urllib.request.Request(base + "/learner/module", data=json.dumps(b, ensure_ascii=False).encode("utf-8"),
+                                                      headers={"Content-Type": "application/json"}), timeout=3).read()
+        print(f"지금 모듈: {b['module']} {b['goal']} {b['feature']}")
+        return
+    if kind == "end":
+        base = f"http://127.0.0.1:{studio_port()}"
+        urllib.request.urlopen(urllib.request.Request(base + "/lesson/state", data=json.dumps({"done": True}).encode("utf-8"),
+                                                      headers={"Content-Type": "application/json"}), timeout=3).read()
+        print("수업 끝")
+        return
     if kind in ("built", "diag"):
         base = f"http://127.0.0.1:{studio_port()}"
         d = {"text": "", "part": flag(args, "--part"), "say": flag(args, "--say")}

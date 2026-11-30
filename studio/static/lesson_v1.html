@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>CS Studio · 수업</title>
+<style>
+:root{--bg:#0e1117;--pn:#161b24;--pn2:#1d2430;--line:#2a3242;--tx:#eef2f8;--mu:#a3adbf;--ac:#6ea8fe;--acbg:rgba(110,168,254,.14);--ok:#43c486;--okbg:rgba(67,196,134,.14);--wa:#f2c14e;--er:#ff7b7b;--erbg:rgba(255,123,123,.12)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "Pretendard","Malgun Gothic",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.fade{animation:fade .45s ease}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 위: 목표 + 순환 */
+header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;padding:12px 24px;border-bottom:1px solid var(--line)}
+header .tt{font-size:17px;font-weight:900}
+#aim{font-size:15px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#aim b{color:var(--tx)}
+#cyc{display:flex;align-items:center;gap:6px}
+#cyc span{padding:6px 14px;border-radius:999px;background:var(--pn2);color:var(--mu);font-size:15px;font-weight:800;transition:all .3s}
+#cyc span.done{color:var(--ok)}#cyc span.now{background:var(--ac);color:#fff;transform:scale(1.08)}
+#cyc i{color:var(--line);font-style:normal}
+#cyc #round{background:transparent;color:var(--mu);font-size:14px;margin-left:6px}
+/* 본문 */
+#main{display:grid;grid-template-columns:55% minmax(0,1fr);gap:18px;padding:14px 24px;min-height:0}
+#svc{display:flex;flex-direction:column;min-height:0}
+#svcbar{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mu);margin-bottom:8px}
+#svcbar a{color:var(--ac)}#svcbar button{margin-left:auto;background:var(--pn2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:5px 14px}
+#frame{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:#000;transition:border-color .3s,box-shadow .3s}
+#frame.try{border-color:var(--wa);box-shadow:0 0 0 5px rgba(242,193,78,.25)}
+#frame iframe{width:100%;height:100%;border:0;display:block}
+#ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--pn);color:var(--mu);font-size:20px;text-align:center}
+#ph b{font-size:44px;color:var(--line)}
+#side{display:flex;flex-direction:column;gap:12px;min-height:0}
+#scene{background:var(--pn);border:1px solid var(--line);border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;min-height:0;flex:1.5}
+#sname{font-size:14px;font-weight:800;color:var(--ac)}
+#sq{font-size:25px;font-weight:900;line-height:1.3;margin:2px 0 10px}
+#flow{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.it{border-radius:14px;padding:12px 14px;background:var(--pn2);font-size:17px}
+.it.old{opacity:.5}
+.it .lab{font-size:13px;font-weight:800;color:var(--mu);margin-bottom:6px}
+.it.ch .q{font-size:19px;font-weight:800;margin-bottom:6px}
+.it.ch button.o{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--pn);color:var(--tx);font-size:17px}
+.it.ch button.o:hover{border-color:var(--wa)}
+.row{display:flex;gap:8px;margin-top:6px}
+.row input,.row textarea{flex:1;background:var(--bg);color:var(--tx);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;font-size:16px;resize:none}
+.row button,.go{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:8px 18px;font-weight:900}
+.go{padding:12px 30px;font-size:19px}
+.it.order{background:#1a2236;border:2px solid var(--ac)}
+.chip{display:block;width:100%;text-align:left;background:var(--pn);border:1px dashed var(--ac);color:var(--tx);border-radius:12px;padding:8px 12px;margin:4px 0;font-size:16px}
+.chip::before{content:"지시 예시 ";color:var(--ac);font-weight:800;font-size:13px}
+.chip.kw{border-style:solid;border-color:var(--wa)}.chip.kw::before{content:"Claude 제안 ";color:var(--wa)}
+.it.me{align-self:flex-end;max-width:92%;background:var(--wa);color:#14171f;font-weight:800}.it.me small{display:block;font-weight:600;opacity:.7;font-size:13px}
+.it.build{display:flex;align-items:center;gap:14px}
+.it.build .tm{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ac);min-width:84px}
+.it.build ul{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mu)}.it.build li::before{content:"· "}
+.it.build.done .tm{color:var(--ok)}.it.build.done .lab{color:var(--tx);font-size:16px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:sp 1s linear infinite}.done .spin{display:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.it.try{background:var(--wa);color:#16181d;font-weight:800;font-size:20px}
+.it.live{border-left:5px solid var(--ok);font-size:16px}
+.it.live .lab::after{content:" (실측)"}
+.it.live .bx div{margin:4px 0}.it.live .bad{color:var(--er)}.it.live small{color:var(--mu)}
+.judge{display:flex;gap:10px}
+.judge button{flex:1;border:0;border-radius:14px;padding:12px;font-size:19px;font-weight:900}
+.judge .y{background:var(--ok);color:#0d1a12}.judge .n{background:var(--er);color:#1f0d0d}
+.it.cause{background:var(--erbg);border:2px solid var(--er)}.it.cause .lab{color:var(--er)}
+.it.ok{background:var(--okbg);border:2px solid var(--ok);font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tags span{padding:4px 10px;border-radius:10px;border:2px solid var(--ac);font-size:15px;font-weight:800}
+.it.core{background:var(--acbg);border:2px solid var(--ac);font-size:19px;font-weight:800}.it.core::before{content:"핵심";display:block;font-size:13px;color:var(--ac)}
+.it.hist .r{margin:6px 0 12px}.it.hist .p{font-weight:900}.it.hist .o{margin:3px 0 0 14px}.it.hist .o.n{color:var(--er)}.it.hist .o.y{color:var(--ok)}.it.hist .o small{color:var(--mu);margin-left:6px}
+/* 키워드 맵 */
+#keys{background:var(--pn);border:1px solid var(--line);border-radius:18px;padding:12px 16px;overflow:auto;flex:1;min-height:0}
+#keys .kh{font-size:14px;font-weight:800;color:var(--mu);margin-bottom:6px}
+.krow{display:grid;grid-template-columns:170px 22px minmax(0,1fr);align-items:start;margin:6px 0}
+.krow .need{font-size:15px;font-weight:800;padding:6px 10px;border-radius:10px;background:var(--pn2)}.krow.next{opacity:.5}
+.krow .ar{color:var(--mu);text-align:center;padding-top:6px}
+.kcs{display:flex;flex-wrap:wrap;gap:6px}
+.kc{padding:5px 10px;border-radius:10px;border:2px solid var(--line);background:#1b2130;cursor:pointer}.kc b{font-size:15px}.kc.new{animation:pop .7s ease;border-color:var(--ac)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.07)}100%{transform:none;opacity:1}}
+#kpop{display:none;position:fixed;z-index:9;width:min(520px,80vw);background:#141925;border:2px solid var(--wa);border-radius:16px;padding:14px 16px;box-shadow:0 14px 50px rgba(0,0,0,.6)}
+#kpop.open{display:block}#kpop .t{font-size:22px;font-weight:900}#kpop .m{margin:4px 0 8px}
+#kpop .s{background:#0b0e14;border:1px dashed var(--ac);border-radius:10px;padding:8px 12px}#kpop .s::before{content:"Claude 에게 이렇게 말하세요";display:block;font-size:12px;color:var(--ac);font-weight:800}
+/* 선생님 + 채팅 */
+#bottom{display:grid;grid-template-columns:96px minmax(0,1fr) 32%;gap:16px;align-items:center;padding:10px 24px 14px;border-top:1px solid var(--line);background:var(--pn)}
+#char{width:86px;height:94px}#char .m2{display:none}#char.talk .m1{display:none}#char.talk .m2{display:block;animation:talk .22s infinite alternate;transform-origin:60px 79px;transform-box:view-box}
+@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+#chat{display:flex;flex-direction:column;gap:6px;max-height:118px;overflow-y:auto}
+.m{max-width:90%;padding:7px 14px;border-radius:16px;font-size:18px;line-height:1.45}
+.m.t{align-self:flex-start;background:#26304a;border-top-left-radius:4px}.m.t.old{opacity:.55;font-size:15px}
+.m.s{align-self:flex-end;background:var(--wa);color:#14171f;font-weight:700;border-top-right-radius:4px}.m.s::before{content:"🙋 ";}
+#askbox{display:flex;gap:8px}#q{flex:1;resize:none;height:56px;background:var(--bg);color:var(--tx);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;font-size:16px}
+#askbox button{background:transparent;border:2px solid var(--ac);color:var(--ac);border-radius:12px;padding:0 16px;font-weight:800}
+</style>
+</head>
+<body>
+<header><div class="tt" id="title">수업</div><div id="aim"></div><div id="cyc"></div></header>
+<div id="main">
+  <div id="svc"><div id="svcbar"><b style="color:var(--tx)">실행 중인 서비스</b><a href="#" id="applink"></a><button id="reload">↻ 새로고침</button></div>
+    <div id="frame"><iframe id="app" title="실행 중인 서비스"></iframe><div id="ph"><b>□</b>빈 workspace<small>Claude 에게 지시하면 여기에 렌더링됩니다</small></div></div></div>
+  <div id="side">
+    <div id="scene"><div id="sname"></div><div id="sq"></div><div id="flow"></div></div>
+    <div id="keys"><div class="kh">키워드 맵 · 요구사항 → 기술 키워드 (클릭: Claude 에게 할 말)</div><div id="krows"></div></div>
+  </div>
+</div>
+<div id="bottom">
+  <svg id="char" viewBox="0 0 120 130"><line x1="60" y1="14" x2="60" y2="30" stroke="#6ea8fe" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="11" r="7" fill="#ffb020"/><rect x="14" y="28" width="92" height="76" rx="26" fill="#2b4a86" stroke="#6ea8fe" stroke-width="4"/><rect x="26" y="42" width="68" height="48" rx="16" fill="#0f1a30"/><ellipse cx="45" cy="62" rx="7" ry="8" fill="#9fe7c0"/><ellipse cx="75" cy="62" rx="7" ry="8" fill="#9fe7c0"/><path class="m1" d="M48 77 Q60 85 72 77" stroke="#9fe7c0" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse class="m2" cx="60" cy="79" rx="9" ry="6" fill="#9fe7c0"/><rect x="40" y="106" width="40" height="18" rx="8" fill="#2b4a86" stroke="#6ea8fe" stroke-width="3"/></svg>
+  <div id="chat"></div>
+  <div id="askbox"><textarea id="q" placeholder="질문 입력 (Enter 전송)"></textarea><button id="qs">질문</button></div>
+</div>
+<div id="kpop"><div class="t" id="kpt"></div><div class="m" id="kpm"></div><div class="s" id="kps"></div></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const j=(u,o)=>fetch(u,o).then(r=>r.json()),post=(u,b)=>j(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const STEPS=['요구사항','지시','구현','테스트','판정'];
+const PART={files:'웹 서버 · HTTP 응답',events:'이벤트 루프 · 이벤트 리스너',memory:'메모리 · 상태(휘발성)',screen:'렌더링 엔진 · DOM',video:'video 요소 · 스트리밍·버퍼',browserstore:'localStorage · 영속 저장'};
+const MEDIA=['timeupdate','progress','play','pause','playing','ended','loadedmetadata','loadeddata','canplay','canplaythrough','seeking','seeked','waiting','durationchange','volumechange','ratechange','emptied','stalled','suspend','loadstart'];
+let L=null,APP='',EV=[],waiters=[],KEYS=[],PEND=[],LIVE=null,BUILD=null,autoLoad=false,reloadMark=0,ROUND=0,mediaLine=null;
+const HIST=[];
+/* ---- 실제 관측 이벤트 ---- */
+function onEv(e){EV.push(e);if(EV.length>6000)EV.splice(0,1500);for(const w of [...waiters])if(w.test(e)){waiters.splice(waiters.indexOf(w),1);w.res(e)}
+  if(e.type==='PRESENT'&&!e.acked)post('/ack',{id:e.id});            // 개발은 뒤에서: 화면은 바로 확인만 하고, 무엇이 바뀌는지만 짧게
+  if(e.type==='PRESENT'&&BUILD)buildLine(e.data);
+  if(e.type==='APP_URL'){APP=e.data.url;$('applink').textContent=APP+' ↗'}
+  if(e.type==='EXPLAIN'&&!e.backlog)talk(e.data.text);
+  if(e.type==='QUESTION'&&!e.backlog)chat(e.data.text,true);
+  if(e.type==='CONTEXT'&&e.data.kind==='key'&&!e.backlog&&!e.data.next)PEND.push({term:e.data.text,need:e.data.need,means:e.data.means,say:e.data.say,part:e.data.part});
+  liveEv(e)}
+const waitEv=test=>new Promise(res=>waiters.push({test,res}));
+const lastId=()=>(EV[EV.length-1]||{id:0}).id;
+/* ---- 선생님 말·채팅 ---- */
+let talkT;function talk(t){chat(t,false);const c=$('char');c.classList.add('talk');clearTimeout(talkT);talkT=setTimeout(()=>c.classList.remove('talk'),Math.min(4500,400+t.length*55))}
+function chat(t,s){const ch=$('chat');if(!s)ch.querySelectorAll('.m.t').forEach(x=>x.classList.add('old'));const m=document.createElement('div');m.className='m '+(s?'s':'t')+' fade';m.textContent=t;ch.appendChild(m);while(ch.children.length>14)ch.firstChild.remove();ch.scrollTop=ch.scrollHeight}
+const readT=t=>Math.max(2400,String(t).length*80);
+async function say(t){talk(t);await sleep(readT(t))}
+async function ask(){const t=$('q').value.trim();if(!t)return;$('q').value='';await post('/ask',{text:t,selected:{type:'수업',label:$('sname').textContent+' '+$('sq').textContent}})}
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}});$('qs').onclick=ask;
+/* ---- 내 서비스 ---- */
+function openApp(){return new Promise(res=>{autoLoad=true;$('ph').style.display='none';const f=$('app');f.onload=()=>setTimeout(()=>{autoLoad=false;res()},1200);f.src=APP+'?v='+Date.now()})}
+$('reload').onclick=()=>{reloadMark=lastId();try{$('app').contentWindow.location.reload()}catch(_){$('app').src=$('app').src}};
+$('applink').onclick=ev=>{ev.preventDefault();if(window.pywebview&&pywebview.api&&pywebview.api.open_url)pywebview.api.open_url(APP);else window.open(APP,'_blank')};
+/* ---- 화면 조각 ---- */
+function item(cls,html){$('flow').querySelectorAll('.it:not(.keep)').forEach(x=>x.classList.add('old'));const d=document.createElement('div');d.className='it '+cls+' fade';d.innerHTML=html;$('flow').appendChild(d);d.scrollIntoView({block:'end',behavior:'smooth'});return d}
+function phase(i){$('cyc').innerHTML=STEPS.map((s,k)=>`<span class="${i<0?'':k<i?'done':k===i?'now':''}">${s}</span>`).join('<i>→</i>')+(ROUND&&i>=0?`<span id="round">${ROUND}회차</span>`:'')}
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function goBtn(text){const b=document.createElement('button');b.className='go fade';b.style.alignSelf='flex-end';b.textContent=text;$('flow').appendChild(b);b.scrollIntoView({block:'end'});return new Promise(r=>b.onclick=()=>{b.remove();r()})}
+/* 1 요구사항: 고르거나 직접 입력 */
+function pickProblem(r,solved){const opts=r.options.filter(o=>!solved.includes(o.problem));
+  const it=item('ch keep',`<div class="q">${esc(r.ask)}</div>${opts.map((o,i)=>`<button class="o" data-i="${i}">${esc(o.problem)}</button>`).join('')}<div class="row"><input placeholder="요구사항 직접 입력 (Enter)"></div>`);
+  return new Promise(res=>{it.querySelectorAll('button.o').forEach(b=>b.onclick=()=>res(opts[+b.dataset.i]));const inp=it.querySelector('input');
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&inp.value.trim()){e.preventDefault();res({problem:inp.value.trim(),hint:[],try:'왼쪽 앱에서 직접 확인하세요',check:'요구사항이 충족되나요?'})}})}).then(o=>{it.remove();return o})}
+/* 2 시키기: 예시를 누르거나 직접 써서 Enter */
+function order(hints,kw){const it=item('order keep',`<div class="lab">Claude 에게 지시</div>${hints.map(h=>`<button class="chip${kw?' kw':''}">${esc(h)}</button>`).join('')}<div class="row"><textarea rows="2" placeholder="지시 입력 (Enter 전송)"></textarea><button>보내기</button></div>`);
+  const ta=it.querySelector('textarea');it.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ta.value=c.textContent;ta.focus()});
+  return new Promise(res=>{const go=()=>{const t=ta.value.trim();if(t)res(t)};ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}});it.querySelector('.row button').onclick=go})
+    .then(t=>{it.remove();return t})}
+/* 3 만들기: 걸린 시간과 바뀐 파일만 */
+function buildLine(d){const ul=BUILD&&BUILD.querySelector('ul');if(!ul)return;if(d.kind==='command'&&/harness[\\/](say|ctx|arch|poke)\.py/.test(d.command||''))return;
+  const t=d.kind==='command'?(d.description||'명령 실행'):(d.new_file?'생성 ':'수정 ')+(d.path||'');ul.insertAdjacentHTML('beforeend',`<li class="fade">${esc(t)}</li>`);while(ul.children.length>4)ul.firstChild.remove()}
+async function waitWork(label,type){const t0=Date.now(),id0=lastId();BUILD=item('build keep',`<div class="spin"></div><div class="tm">0:00</div><div style="flex:1"><div class="lab">${esc(label)}</div><ul></ul></div>`);
+  const el=BUILD,iv=setInterval(()=>el.querySelector('.tm').textContent=mmss((Date.now()-t0)/1000),500);
+  const e=await waitEv(x=>x.id>id0&&x.type===type);clearInterval(iv);const secs=(Date.now()-t0)/1000;BUILD=null;el.classList.add('done');el.querySelector('.tm').textContent=mmss(secs);
+  el.querySelector('.lab').textContent=(type==='BUILT'?'구현 완료 · ':'분석 완료 · ')+e.data.text;el.querySelector('ul').remove();return {e,secs,el}}
+/* 4 써 보기: 학습자가 누르는 동안 브라우저 안에서 일어난 일을 실측으로 */
+const isMedia=e=>e.data.media&&MEDIA.includes(e.data.event);
+function liveAdd(h){if(!LIVE)return;LIVE.box.querySelectorAll('small.ph').forEach(x=>x.remove());LIVE.box.insertAdjacentHTML('afterbegin',`<div class="fade">${h}</div>`);while(LIVE.box.children.length>5)LIVE.box.lastChild.remove();LIVE.on()}
+function sumTrace(tr){const ev=EV.filter(e=>e.data&&e.data.trace===tr),de=ev.find(e=>e.type==='DOM_EVENT'),st=ev.filter(e=>e.type==='STATE'),dc=ev.filter(e=>e.type==='DOM_CHANGE'),sg=ev.filter(e=>e.type==='STORAGE');
+  if(!de)return '';return [`<b>${esc(de.data.event)}</b> 이벤트 → 이벤트 리스너 실행 <small>대기 ${de.data.waited}ms</small>`,...st.slice(0,2).map(e=>`→ 상태 <b>${esc(e.data.name)}</b>: ${esc(e.data.before)} → <b>${esc(e.data.after)}</b>`),
+    ...sg.slice(0,1).map(e=>`→ localStorage ${esc(e.data.op)}: <b>${esc(e.data.key)}</b> = ${esc(e.data.value||'')}`),dc.length?`→ DOM ${dc.length}곳 변경 → 렌더링`:''].filter(Boolean).join('<br>')}
+function sumLoad(){const ev=EV.filter(e=>e.id>reloadMark),last={};ev.filter(e=>e.type==='STATE').forEach(e=>last[e.data.name]=e.data.after);const sg=ev.filter(e=>e.type==='STORAGE'&&e.data.op==='읽기');
+  const names=Object.keys(last).filter(n=>String(last[n]).length<=40).slice(0,3);return `<b>새로고침</b> → HTML·JS 재요청 → 스크립트 재실행<br>→ 메모리(상태): ${names.map(n=>`<b>${esc(n)} = ${esc(last[n])}</b>`).join(', ')||'(값 없음)'}<br>→ localStorage 읽기: ${sg.length?sg.map(e=>`<b>${esc(e.data.key)}</b> = ${esc(e.data.value)}`).join(', '):'<span class="bad">없음</span>'}`}
+function liveEv(e){if(!LIVE||e.id<=LIVE.id0||e.backlog)return;
+  if(e.type==='USER_INPUT'&&!e.data.handled)liveAdd(`<b>클릭</b> 이벤트 발생 → 실행된 이벤트 리스너 <b class="bad">0개</b> → 화면 변화 없음 <small>${esc(e.data.target||'')}</small>`);
+  else if(e.type==='DOM_EVENT'&&e.data.by==='사용자'&&!isMedia(e)){const tr=e.data.trace;setTimeout(()=>{const s=sumTrace(tr);if(s)liveAdd(s)},800)}
+  else if(e.type==='DOM_EVENT'&&e.data.event==='timeupdate'){const m=e.data.media||{};const h=`video 요소 → <b>timeupdate</b> 이벤트 초당 ${esc(e.data.rate||'?')}회 → 이벤트 리스너 실행${m.ahead!=null?` <small>버퍼 ${esc(m.ahead)}초</small>`:''}`;
+    if(mediaLine&&mediaLine.isConnected)mediaLine.innerHTML=h;else{liveAdd(h);mediaLine=LIVE.box.firstChild}}
+  else if(e.type==='PAGE_LOAD'&&!autoLoad)setTimeout(()=>liveAdd(sumLoad()),900)}
+function tryIt(o){$('frame').classList.add('try');const it=item('try keep',`👆 ${esc(o.try)}`);
+  const lv=item('live keep','<div class="lab">브라우저 실행 기록</div><div class="bx"><small class="ph">왼쪽 앱을 조작하면 표시됩니다</small></div>');
+  const jd=document.createElement('div');jd.className='it keep fade';
+  return new Promise(res=>{LIVE={id0:lastId(),box:lv.querySelector('.bx'),on:()=>{if(jd.dataset.on)return;jd.dataset.on='1';
+      jd.innerHTML=`<div class="lab">${esc(o.check)}</div><div class="judge"><button class="y">✓ 충족</button><button class="n">✗ 미충족</button></div>`;
+      setTimeout(()=>{$('flow').appendChild(jd);jd.scrollIntoView({block:'end',behavior:'smooth'});phase(4);talk(o.check)},2500);
+      jd.querySelector('.y').onclick=()=>res(true);jd.querySelector('.n').onclick=()=>res(false)}}})
+    .then(ok=>{$('frame').classList.remove('try');const seen=[...LIVE.box.children].map(x=>x.innerText.replace(/\n/g,' ')).join(' / ');LIVE=null;mediaLine=null;it.remove();jd.remove();lv.classList.remove('keep');return {ok,seen}})}
+function whatsWrong(o){const it=item('ch keep',`<div class="q">충족되지 않은 점</div><div class="row"><input value="${esc(o.fail||'')}" placeholder="미충족 내용 입력 (Enter)"><button>보내기</button></div>`);const inp=it.querySelector('input');inp.focus();
+  return new Promise(res=>{const go=()=>{if(inp.value.trim())res(inp.value.trim())};inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}});it.querySelector('button').onclick=go}).then(t=>{it.remove();return t})}
+/* 키워드: Claude 가 실제로 쓴 기술·찾은 원인을 노드로 */
+function revealKeys(){const ks=PEND.splice(0);ks.forEach(k=>{KEYS=KEYS.filter(x=>x.term!==k.term);KEYS.push({...k,fresh:true})});drawKeys();return ks}
+function drawKeys(){const needs=[...new Set(KEYS.map(k=>k.need))];$('krows').innerHTML=needs.map(n=>{const ks=KEYS.filter(k=>k.need===n);return `<div class="krow${ks.every(k=>k.next)?' next':''}"><div class="need">${esc(n)}</div><div class="ar">→</div><div class="kcs">${ks.map(k=>`<div class="kc${k.fresh?' new':''}" data-t="${esc(k.term)}"><b>${esc(k.term)}</b></div>`).join('')}</div></div>`}).join('');
+  KEYS.forEach(k=>k.fresh=false);$('krows').querySelectorAll('.kc').forEach(el=>el.onclick=()=>{const k=KEYS.find(x=>x.term===el.dataset.t);$('kpt').textContent=k.term;$('kpm').textContent=(k.means||'')+(k.part&&PART[k.part]?` · ${PART[k.part]}`:'');$('kps').textContent=k.say||'';const r=el.getBoundingClientRect(),P=$('kpop');P.classList.add('open');P.style.left=Math.max(16,Math.min(innerWidth-540,r.left-200))+'px';P.style.top=Math.max(16,r.top-150)+'px'});
+  const n=$('krows').querySelector('.kc.new');if(n)n.scrollIntoView({block:'nearest',behavior:'smooth'})}
+document.addEventListener('click',e=>{if(!e.target.closest('.kc'))$('kpop').classList.remove('open')});
+const tags=ks=>ks.length?`<div class="tags">${ks.map(k=>`<span>${esc(k.term)}</span>`).join('')}</div>`:'';
+/* ---- 수업: 순환을 바퀴마다 ---- */
+async function run(){L=await j('/lesson');$('title').textContent=L.title;phase(-1);
+  $('sname').textContent='1차시';$('sq').textContent=L.title.replace(/^1차시 · /,'');for(const t of L.intro||[])await say(t);
+  await goBtn('시작 ▶');
+  const solved=[];let built=false;
+  for(const r of L.rounds){if(!r.options.some(o=>!solved.includes(o.problem)))continue;
+    ROUND++;$('flow').innerHTML='';phase(0);$('sname').textContent=`${ROUND}회차 · 요구사항`;$('sq').textContent=r.ask;
+    talk(r.ask);const o=await pickProblem(r,solved);chat(o.problem,true);$('sq').textContent=o.problem;$('sname').textContent=`${ROUND}회차 · 요구사항`;
+    post('/context',{kind:'goal',text:o.problem});post('/lesson/state',{round:ROUND,problem:o.problem});
+    const h={problem:o.problem,orders:[]};HIST.push(h);let hints=o.hint||[],kw=false;
+    for(let att=0;att<4;att++){
+      phase(1);
+      const t=await order(hints,kw);item('me keep',`${esc(t)}<small>학습자 지시</small>`);
+      post('/context',{kind:'feature',text:t});PEND.length=0;
+      post('/lesson/send',{kind:'지시',round:ROUND,problem:o.problem,text:t});
+      phase(2);
+      const w=await waitWork('Claude 구현 중','BUILT');built=true;await openApp();
+      phase(3);talk(o.try);const jd=await tryIt(o);
+      h.orders.push({text:t,secs:w.secs,ok:jd.ok});
+      if(jd.ok){const ks=revealKeys();item('ok keep',`충족 · ${esc(o.problem)}${ks.length?`<div class="lab" style="margin-top:6px">사용된 기술</div>`:''}${tags(ks)}`);
+        post('/context',{kind:'verify',result:'pass',text:`검증: 충족 — ${o.problem}`});solved.push(o.problem);
+        await sleep(2500);break}
+      const why=await whatsWrong(o);chat(why,true);post('/context',{kind:'verify',result:'fail',text:`검증: 미충족 — ${why}`});
+      
+      post('/lesson/send',{kind:'판단',round:ROUND,problem:o.problem,order:t,text:why,seen:jd.seen});
+      const d=await waitWork('Claude 원인 분석 중','DIAG');d.el.remove();const ks=revealKeys();
+      item('cause keep',`<div class="lab">원인${d.e.data.part&&PART[d.e.data.part]?` · ${esc(PART[d.e.data.part])}`:''}</div>${esc(d.e.data.text)}${tags(ks)}`);
+      await sleep(3000);
+      hints=d.e.data.say?[d.e.data.say]:[];kw=true}
+    await goBtn('다음 ▶')}
+  /* 정리 */
+  ROUND=0;phase(-1);$('flow').innerHTML='';$('sname').textContent='정리';$('sq').textContent='요구사항별 지시 기록';
+  item('hist keep',HIST.map(h=>`<div class="r"><div class="p">${esc(h.problem)}</div>${h.orders.map(x=>`<div class="o ${x.ok?'y':'n'}">${x.ok?'✓':'✗'} 「${esc(x.text)}」<small>구현 ${mmss(x.secs)}</small></div>`).join('')}</div>`).join(''));
+    const nx=L.end.next;KEYS.push({...nx,next:true,fresh:true});drawKeys();post('/context',{kind:'key',text:nx.term,need:nx.need,means:nx.means,say:nx.say,next:true});
+  await say(`다음 차시: ${nx.need} — ${nx.term}`);
+  post('/lesson/state',{done:true})}
+/* ---- 시작 ---- */
+const es=new EventSource('/stream');es.onmessage=m=>onEv(JSON.parse(m.data));
+(async()=>{for(let k=0;k<600&&!APP;k++)await sleep(500);run()})();
+</script>
+</body>
+</html>

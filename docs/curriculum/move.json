@@ -513,7 +513,7 @@
     },
     "prototype": {
       "name": "프로토타입 · 와이어프레임",
-      "means": "만들기 전에 상자로 그린 화면 배치",
+      "means": "구현 전 화면 배치 설계도",
       "evidence": "impl"
     },
     "html": {
@@ -558,42 +558,42 @@
     },
     "state": {
       "name": "상태",
-      "means": "프로그램이 지금 기억하고 있는 값",
+      "means": "실행 시점에 프로그램이 유지하는 데이터",
       "evidence": "STATE"
     },
     "time": {
       "name": "시간 처리",
-      "means": "타이머로 일정 간격마다 실행",
+      "means": "타이머 기반 주기 실행",
       "evidence": "TRACE_END(타이머)"
     },
     "video": {
       "name": "video 요소 · timeupdate",
-      "means": "영상을 재생하고 재생 위치를 이벤트로 알려 주는 요소",
+      "means": "영상 재생과 재생 위치 이벤트를 제공하는 HTML 요소",
       "evidence": "DOM_EVENT(timeupdate) · VIDEO_CHUNK"
     },
     "variable": {
       "name": "변수",
-      "means": "값에 이름을 붙여 기억하는 것",
+      "means": "값을 이름으로 참조하는 저장 단위",
       "evidence": "STATE"
     },
     "array": {
       "name": "배열",
-      "means": "여러 값을 순서대로 담는 구조",
+      "means": "순서가 있는 값의 목록 자료구조",
       "evidence": "STATE(배열 값)"
     },
     "object": {
       "name": "객체",
-      "means": "이름-값 쌍으로 묶은 구조",
+      "means": "키-값 쌍의 자료구조",
       "evidence": "STATE(객체 값)"
     },
     "json": {
       "name": "JSON",
-      "means": "데이터를 문자열로 주고받는 형식",
+      "means": "데이터 교환용 텍스트 직렬화 형식",
       "evidence": "STORAGE(JSON 문자열)"
     },
     "memory": {
       "name": "메모리",
-      "means": "실행 중인 프로그램이 값을 두는 곳",
+      "means": "실행 중인 프로그램의 데이터가 저장되는 주기억장치 영역",
       "evidence": "STATE"
     },
     "volatile": {
@@ -628,7 +628,7 @@
     },
     "client": {
       "name": "클라이언트",
-      "means": "사용자 쪽에서 실행되는 프로그램",
+      "means": "사용자 기기에서 실행되는 프로그램",
       "evidence": "concept"
     },
     "origin": {
@@ -638,7 +638,7 @@
     },
     "server_need": {
       "name": "서버 필요성",
-      "means": "여러 기기·사람이 같은 데이터를 보려면 공유 저장소가 필요함",
+      "means": "다중 기기·다중 사용자 데이터 공유를 위한 공용 저장소의 필요성",
       "evidence": "concept"
     }
   },

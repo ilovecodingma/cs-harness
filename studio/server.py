@@ -7,6 +7,8 @@
 import json, os, sys, time, threading, queue, argparse, pathlib, webbrowser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from learner import Learner
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
@@ -20,6 +22,11 @@ subs = []
 state = {"lesson": {}, "inbox": [], "hold_until": 0.0, "gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
 seq = 0
 acks = set()                       # 화면이 다 보여 준 PRESENT 이벤트 id
+try:
+    LEARNER = Learner(folder=os.environ.get("CS_LEARNER_DIR"))
+except Exception as _e:
+    LEARNER = None
+    print("학습자 기록 없음:", _e, file=sys.stderr)
 AUTO_ACK = os.environ.get("CS_AUTO_ACK") == "1"   # 시험용: 화면 없이 바로 확인 처리
 
 # ---------- 개발 문맥: 목적 → 기능 → (한계·문제) → 대안 → 선택 → 검증 ----------
@@ -156,6 +163,12 @@ def add_event(type_, data=None, step=None, status="ok"):
     if AUTO_ACK and type_ == "PRESENT":
         with lock:
             acks.add(ev["id"])
+    if type_ != "KNOW" and LEARNER:                # 학습자 기록: 실측 근거가 있을 때만 기술 노드를 켠다
+        try:
+            for o in LEARNER.observe(ev):
+                add_event("KNOW", o)
+        except Exception as e:
+            print("learner", e, file=sys.stderr)
     return ev
 
 
@@ -234,6 +247,10 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/lesson/state":
             with lock:
                 return self._json(state["lesson"])
+        if u.path == "/curriculum":
+            return self._json(LEARNER.cur if LEARNER else {})
+        if u.path == "/learner":
+            return self._json(LEARNER.snapshot() if LEARNER else {})
         if u.path in ("/", "/index.html"):
             b = (STATIC / "index.html").read_bytes()
             self.send_response(200)
@@ -382,6 +399,11 @@ class H(BaseHTTPRequestHandler):
             if q:
                 add_event("QUESTION_DELIVERED", {"id": q["id"]})
             self._json({"question": q})
+        elif u.path == "/learner/module":             # Claude 가 학습자 요구사항을 커리큘럼 모듈·실무 목표에 짝지음
+            if LEARNER:
+                LEARNER.set_module(b.get("module"), b.get("goal"))
+            add_event("MODULE", {"module": b.get("module"), "goal": b.get("goal"), "feature": b.get("feature", "")})
+            self._json(LEARNER.snapshot() if LEARNER else {})
         elif u.path == "/lesson/send":                # 수업: 학습자의 지시·판단을 Claude 에게(ctx.py listen 이 꺼냄)
             with lock:
                 state["inbox"].append(b)

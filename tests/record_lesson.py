@@ -16,14 +16,11 @@ OUT = pathlib.Path(args[0]); OUT.mkdir(parents=True, exist_ok=True)
 NAME, ASSETS = args[1], pathlib.Path(args[2])
 LESSON = args[3] if len(args) > 3 else "01_workout"
 ENV = {k: v for k, v in os.environ.items() if k not in ("CS_STUDIO_PORT", "CS_AUTO_ACK")}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1", CS_LESSON=LESSON, CS_OPEN_BROWSER="0", CS_MAX_BLOCK_LINES="400")
+ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_STUDIO_PIN="1", CS_LESSON=LESSON, CS_OPEN_BROWSER="0", CS_MAX_BLOCK_LINES="400", CS_LEARNER_DIR=str(RUN / "learner"))
 LIMIT = 2400
-TUTOR = ("너는 CS Studio 수업에서 학습자가 시키는 대로 앱을 만드는 Claude 다. 수업 진행은 수업 화면이 한다. "
-         "먼저 docs/lessons/" + LESSON + ".md 개발 지침을 읽고 그대로 따른다. 하네스 파일(harness/, studio/, tests/)은 열어 보지 마. "
-         "반복: `python harness/ctx.py listen` 을 실행한다. 「질문 없음」이면 다시 listen. 「수업 끝」이면 바로 끝낸다. "
-         "[학습자 지시] 면 지시한 것만 가장 단순하게 workspace 에 만들고 ctx.py built → ctx.py key 1~2개 → listen. "
-         "[학습자 판단] 이면 코드는 고치지 말고 원인을 확인해 ctx.py diag → ctx.py key → listen. "
-         "[학생 질문] 이면 say.py 로 두 문장 이내 답 → listen. 모든 말은 한국어.")
+TUTOR = ("너는 CS Studio 수업의 Claude 선생님이다. 먼저 docs/curriculum/수업지침.md 와 docs/curriculum/교육과정.md 의 1.1~1.5 를 읽고 그대로 따른다. "
+         "하네스 파일(harness/, studio/, tests/)은 열어 보지 마. 읽은 뒤 `python harness/say.py \"…\"` 로 짧게 인사하고 무엇을 만들고 싶은지 물은 다음, "
+         "`python harness/ctx.py listen` 을 반복한다. 「수업 끝」이면 바로 끝낸다. 모든 말은 한국어.")
 
 
 def http(base, path, body=None):

@@ -1,35 +1,38 @@
 # -*- coding: utf-8 -*-
-"""수업 순환 끝까지 시험: 창 없는 Edge 가 학습자 역할(고르기·시키기·써 보기·판단)을 하고, 실제 Claude 가 뒤에서 만든다.
-사용자 화면에 창을 띄우지 않는다. 장면마다 캡처를 남긴다.
-사용: python -X utf8 tests/lesson_cycle_check.py <캡처폴더> [소재폴더=.harness/assets/workout_lesson]"""
+"""수업 종단 간 시험(자유 대화): 창 없는 Edge 가 학습자 역할로 대화창에 직접 말하고, 서비스를 조작하고, 새로고침한다.
+실제 Claude 가 docs/curriculum/수업지침.md 대로 대화·구현한다. 정해진 대본·버튼 진행 없이 학습자의 말만으로 진행되는지 본다.
+사용자 화면에 창을 띄우지 않는다. 단계마다 캡처, 끝나면 학습자 기록(learner.json)과 workspace 를 남기고 원래대로 복구.
+사용: python -X utf8 tests/lesson_cycle_check.py <캡처폴더> [소재폴더=.harness/assets/workout_lesson] [--record 녹화.mp4]
+--record: 창 없는 대신 오른쪽 모니터에 전체 화면으로 띄우고 그 모니터를 녹화한다(구현 대기 구간 시각은 marks.json 으로 남겨 편집에서 빨리 감기)."""
 import json, os, sys, time, shutil, subprocess, pathlib, tempfile, urllib.request
+import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WS = ROOT / "workspace"
 STASH = ROOT / ".harness" / "stash_workspace"
 RUN = pathlib.Path(tempfile.mkdtemp(prefix="cs_cycle_"))
-SHOT = pathlib.Path(sys.argv[1]); SHOT.mkdir(parents=True, exist_ok=True)
-ASSETS = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else ROOT / ".harness" / "assets" / "workout_lesson")
-LESSON = "01_workout"
+REC = sys.argv[sys.argv.index("--record") + 1] if "--record" in sys.argv else None
+POS = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--record"]
+SHOT = pathlib.Path(POS[0]); SHOT.mkdir(parents=True, exist_ok=True)
+ASSETS = pathlib.Path(POS[1] if len(POS) > 1 else ROOT / ".harness" / "assets" / "workout_lesson")
+MARKS = []          # (시작, 끝) 녹화 기준 초 — 구현을 기다린 구간
+REC_T0 = [None]
 ENV = {k: v for k, v in os.environ.items() if k not in ("CS_STUDIO_PORT", "CS_AUTO_ACK")}
-ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_LESSON=LESSON, CS_OPEN_BROWSER="0", CS_MAX_BLOCK_LINES="400")
-sys.path.insert(0, str(ROOT / "tests"))
-LOG = []
+ENV.update(CS_HARNESS_RUN=str(RUN), PYTHONIOENCODING="utf-8", CS_LESSON="01_workout", CS_OPEN_BROWSER="0", CS_MAX_BLOCK_LINES="400", CS_LEARNER_DIR=str(RUN / "learner"))
+LOG, T0 = [], time.time()
 
 
 def log(*a):
-    s = " ".join(str(x) for x in a)
+    s = f"[{time.time() - T0:5.0f}s] " + " ".join(str(x) for x in a)
     LOG.append(s)
     print(s, flush=True)
 
 
 def tutor_prompt():
     src = (ROOT / "tests" / "record_lesson.py").read_text(encoding="utf-8")
-    ns = {"LESSON": LESSON}
-    i = src.index("TUTOR = (")
-    k = src.index("\n\n\ndef http")
-    exec(src[i:k], ns)
+    ns = {"LESSON": "01_workout"}
+    exec(src[src.index("TUTOR = ("):src.index("\n\n\ndef http")], ns)
     return ns["TUTOR"]
 
 
@@ -41,9 +44,8 @@ def main():
         if p.name != ".gitkeep":
             shutil.move(str(p), STASH / p.name)
     shutil.copytree(ASSETS / "videos", WS / "videos")
-    srv = subprocess.Popen([sys.executable, "-X", "utf8", str(ROOT / "studio" / "server.py")], env=ENV, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    srv = subprocess.Popen([sys.executable, "-X", "utf8", str(ROOT / "studio" / "server.py")], env=ENV, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=open(SHOT / "server.err", "w"))
     tutor = None
-    t_start = time.time()
     try:
         for _ in range(100):
             if (RUN / "port.txt").exists():
@@ -51,9 +53,20 @@ def main():
             time.sleep(0.2)
         base = "http://127.0.0.1:" + (RUN / "port.txt").read_text().strip()
         with sync_playwright() as pw:
-            br = pw.chromium.launch(channel="msedge", headless=True, args=["--autoplay-policy=no-user-gesture-required"])
-            pg = br.new_page(viewport={"width": 1916, "height": 1000})
+            if REC:
+                br = pw.chromium.launch(channel="msedge", headless=False, args=["--autoplay-policy=no-user-gesture-required", "--window-position=1920,0", "--kiosk"])
+                pg = br.new_context(no_viewport=True).new_page()
+            else:
+                br = pw.chromium.launch(channel="msedge", headless=True, args=["--autoplay-policy=no-user-gesture-required"])
+                pg = br.new_page(viewport={"width": 1916, "height": 1000})
             pg.goto(base + "/lesson.html")
+            rec = None
+            if REC:
+                time.sleep(3)
+                rec = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-f", "gdigrab", "-framerate", "15", "-offset_x", "1920", "-offset_y", "0",
+                                        "-video_size", "1920x1080", "-draw_mouse", "0", "-i", "desktop", "-c:v", "libx264", "-preset", "ultrafast",
+                                        "-crf", "18", "-pix_fmt", "yuv420p", REC], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=open(SHOT / "ffmpeg.log", "w"))
+                REC_T0[0] = time.time() + 0.4
             subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "harness" / "run.py"), "web", "workspace"], env=ENV, cwd=ROOT, capture_output=True)
             tutor = subprocess.Popen(["claude", "-p", tutor_prompt(), "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Write", "Edit", "Bash(python:*)", "--max-turns", "400"],
                                      cwd=ROOT, env=ENV, stdout=open(SHOT / "claude.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT, shell=(os.name == "nt"))
@@ -62,109 +75,133 @@ def main():
             def shot(name):
                 n[0] += 1
                 pg.screenshot(path=str(SHOT / f"{n[0]:02d}_{name}.png"))
-                log(f"[{time.time() - t_start:5.0f}s] 캡처 {name}")
+                log("캡처", name)
 
-            def click_text(sel, text, timeout=60000):
-                pg.locator(sel, has_text=text).first.click(timeout=timeout)
+            cnt = lambda sel: pg.locator(sel).count()
+            last_t = lambda: pg.locator(".m.t .bb").last.inner_text() if cnt(".m.t") else ""
+            built_n = lambda: cnt(".m.sys:has-text('구현 완료')")
 
-            def send_order(pick_chip=True):
-                pg.wait_for_selector(".it.order .chip", timeout=120000)
-                pg.locator(".it.order .chip").first.click()
-                txt = pg.locator(".it.order textarea").input_value()
-                log("  지시:", txt)
-                shot("지시")
-                pg.locator(".it.order textarea").press("Enter")
-                return txt
+            def say(text):
+                if REC:
+                    time.sleep(2)
+                    pg.locator("#q").click()
+                    pg.locator("#q").type(text, delay=70)
+                    time.sleep(0.8)
+                else:
+                    pg.locator("#q").fill(text)
+                pg.locator("#q").press("Enter")
+                log("학습자:", text)
 
-            def wait_build(kind="구현"):
-                t0 = time.time()
-                pg.wait_for_selector(".it.build:not(.done)", timeout=30000)
-                time.sleep(20)
-                shot(kind + "_중")
-                pg.wait_for_selector(".it.build.done", timeout=600000)
-                log(f"  {kind} 완료(캡처 대기 20초 이후): {time.time() - t0:.0f}초 —", pg.locator(".it.build.done .lab").last.inner_text())
-                time.sleep(2.5)
+            def wait_teacher(k0, timeout=300):
+                t = time.time()
+                while time.time() - t < timeout:
+                    if cnt(".m.t") > k0:
+                        time.sleep(7 if REC else 3)
+                        log("Claude:", last_t()[:140])
+                        return True
+                    time.sleep(1)
+                log("Claude 답 없음(시간 초과)")
+                return False
 
-            def app():
-                return pg.frame_locator("#app")
+            def wait_build(reply, timeout=600):
+                """구현 완료까지 기다린다. 선택지가 뜨면 첫 안을 고르고, Claude 가 구현 없이 물어보고 멈추면 한 번 답한다."""
+                b0, t, replied, k = built_n(), time.time(), False, cnt(".m.t")
+                bstart = None
+                while time.time() - t < timeout:
+                    if cnt("#building.on") and bstart is None:
+                        bstart = time.time()
+                    if built_n() > b0:
+                        if REC_T0[0] and bstart:
+                            MARKS.append((bstart - REC_T0[0] + 2, time.time() - REC_T0[0] - 1))
+                        log("구현 완료:", pg.locator(".m.sys:has-text('구현 완료')").last.inner_text()[:140])
+                        time.sleep(4)
+                        return True
+                    if cnt("#choice.on .opt"):
+                        time.sleep(3)
+                        shot("디자인_선택지")
+                        pg.locator("#choice .opt").first.click()
+                        log("선택: 첫 번째 안")
+                        time.sleep(3)
+                    last_cls = pg.locator("#msgs > .m").last.get_attribute("class") if cnt("#msgs > .m") else ""
+                    if not replied and cnt(".m.t") > k and "m t" in (last_cls or "") and not cnt("#choice.on") and time.time() - t > 30:
+                        txt = last_t()
+                        if txt.rstrip().endswith("?") or "까요" in txt or "을까요" in txt:
+                            say(reply)
+                            replied = True
+                    time.sleep(2)
+                log("구현 완료 없음(시간 초과)")
+                return False
 
-            def judge(ok):
-                pg.wait_for_selector(".judge button", timeout=60000)
-                time.sleep(1)
-                shot("판정_" + ("충족" if ok else "미충족"))
-                pg.locator(".judge .y" if ok else ".judge .n").click()
+            app = lambda: pg.frame_locator("#app")
 
-            pg.wait_for_selector("button.go", timeout=120000)
-            shot("시작")
-            pg.locator("button.go").click()
-            # 1바퀴: 운동 고르기
-            pg.wait_for_selector(".it.ch button.o", timeout=30000)
-            shot("요구사항")
-            pg.locator(".it.ch button.o").first.click()
-            send_order()
-            wait_build()
-            shot("구현_결과")
+            wait_teacher(0, 240)
+            shot("인사")
+            say("퇴근하고 집에서 영상 보면서 따라 할 수 있는 운동 서비스를 만들고 싶어")
+            wait_build("영상 목록이랑 골라서 바로 재생하는 것부터 해 줘")
+            shot("첫_구현")
             app().locator("text=런지").first.click(timeout=30000)
-            time.sleep(3)
-            judge(True)
             time.sleep(4)
-            shot("1회차_충족")
-            pg.locator("button.go", has_text="다음").click()
-            # 2바퀴: 완료 기록(실패 경로를 시험)
-            click_text(".it.ch button.o", "완료")
-            send_order()
-            wait_build()
-            shot("완료상태_구현결과")
+            shot("카드_클릭_흐름")
+            say("운동을 끝내면 완료 표시가 남았으면 좋겠어")
+            time.sleep(20)
+            shot("구현_중")
+            for _ in range(3):                      # Claude 가 요청을 나눠 여러 번 구현할 수 있다
+                wait_build("응 그렇게 해 줘")
+                if app().locator("button:has-text('완료')").count():
+                    break
             app().locator("text=런지").first.click(timeout=30000)
             time.sleep(1.5)
-            app().locator("button", has_text="완료").first.click(timeout=30000)
+            app().locator("button:has-text('완료')").first.click(timeout=30000)
+            time.sleep(4)
+            shot("완료_클릭_흐름")
+            time.sleep(15)
+            pg.locator("#rl").click()
+            time.sleep(5)
+            shot("새로고침_메모리")
+            k = cnt(".m.t")
+            say("기록이 없어졌는데 왜 그런 거야?")
+            wait_teacher(k)
+            shot("왜_답")
+            k = cnt(".m.t")
+            say("브라우저를 껐다 켜도 기록이 남게 할 수 있어?")
+            wait_teacher(k)
+            if not wait_build("그럼 localStorage 로 해 줘", 420):
+                say("localStorage 로 해 줘")
+                wait_build("응", 420)
+            app().locator("text=런지").first.click(timeout=30000)
             time.sleep(1.5)
-            pg.locator("#reload").click()
+            app().locator("button:has-text('완료')").first.click(timeout=30000)
             time.sleep(4)
-            shot("새로고침_후")
-            live = pg.locator(".it.live .bx").last.inner_text()
-            log("  실측:", live.replace("\n", " / "))
-            gone = "없음" in live
-            judge(not gone)
-            if gone:
-                pg.wait_for_selector(".it.ch input", timeout=30000)
-                pg.locator(".it.ch input").last.press("Enter")
-                wait_build("원인분석")
-                pg.wait_for_selector(".it.cause", timeout=60000)
-                log("  원인 분석:", pg.locator(".it.cause").inner_text().replace("\n", " / "))
-                shot("원인")
-                send_order()
-                wait_build()
-                app().locator("text=런지").first.click(timeout=30000)
-                time.sleep(1.5)
-                app().locator("button", has_text="완료").first.click(timeout=30000)
-                time.sleep(1.5)
-                pg.locator("#reload").click()
-                time.sleep(4)
-                live = pg.locator(".it.live .bx").last.inner_text()
-                log("  재구현 후 실측:", live.replace("\n", " / "))
-                judge(True)
-            time.sleep(4)
-            shot("2회차_충족")
-            pg.locator("button.go", has_text="다음").click()
-            # 3바퀴: 남은 시간
-            pg.wait_for_selector(".it.ch button.o", timeout=30000)
-            pg.locator(".it.ch button.o").first.click()
-            send_order()
-            wait_build()
-            app().locator("text=요가").first.click(timeout=30000)
-            time.sleep(6)
-            shot("남은시간_테스트")
-            judge(True)
-            time.sleep(4)
-            pg.locator("button.go", has_text="다음").click()
-            for _ in range(60):
-                if urllib.request.urlopen(base + "/lesson/state", timeout=3).read().decode("utf-8").find('"done": true') >= 0:
+            shot("저장_흐름")
+            pg.locator("#rl").click()
+            time.sleep(5)
+            shot("새로고침_유지")
+            try:
+                app().locator("text=요가").first.click(timeout=15000)
+                time.sleep(9)
+                shot("영상_재생_흐름")
+            except Exception as e:
+                log("요가 클릭 실패", e)
+            pg.locator("#rmbtn").click()
+            time.sleep(2)
+            shot("로드맵")
+            pg.locator("#rmx").click()
+            say("오늘은 여기까지 할게")
+            for _ in range(180):
+                st = json.loads(urllib.request.urlopen(base + "/lesson/state", timeout=3).read().decode("utf-8"))
+                if st.get("done"):
                     break
                 time.sleep(1)
-            time.sleep(2)
-            shot("정리")
-            log(f"종료: {time.time() - t_start:.0f}초")
+            time.sleep(4)
+            shot("마침")
+            lr = json.loads(urllib.request.urlopen(base + "/learner", timeout=3).read().decode("utf-8"))
+            (SHOT / "learner.json").write_text(json.dumps(lr, ensure_ascii=False, indent=1), encoding="utf-8")
+            log("켜진 기술:", ", ".join(f"{k}({v['state']})" for k, v in lr.get("techs", {}).items()))
+            log("아키텍처:", lr.get("arch"), "모듈:", lr.get("module"))
+            log("종료")
+            if rec:
+                rec.stdin.write(b"q"); rec.stdin.flush(); rec.wait(60)
+                (SHOT / "marks.json").write_text(json.dumps({"t0": REC_T0[0], "build": MARKS}), encoding="utf-8")
             br.close()
     finally:
         (SHOT / "log.txt").write_text("\n".join(LOG), encoding="utf-8")
