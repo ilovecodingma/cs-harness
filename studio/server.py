@@ -17,7 +17,7 @@ PORT = int(os.environ.get("CS_STUDIO_PORT", "0"))   # 0 이면 운영체제가 �
 lock = threading.Lock()
 events = []
 subs = []
-state = {"hold_until": 0.0, "gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
+state = {"lesson": {}, "hold_until": 0.0, "gate": None, "gseq": 0, "stepmode": os.environ.get("CS_STEP_MODE") == "1", "choice": None, "cseq": 0, "mode": "running", "delay": 0.3, "speed": 1.0, "grace_until": 0.0, "reason": "", "step": "(없음)", "question": None, "qseq": 0}
 seq = 0
 acks = set()                       # 화면이 다 보여 준 PRESENT 이벤트 id
 AUTO_ACK = os.environ.get("CS_AUTO_ACK") == "1"   # 시험용: 화면 없이 바로 확인 처리
@@ -219,6 +219,21 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         q = parse_qs(u.query)
+        if u.path == "/lesson.html":
+            b = (STATIC / "lesson.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            return
+        if u.path == "/lesson":                 # 수업 계획(장면 순서) — 하네스가 이대로 진행
+            name = os.environ.get("CS_LESSON") or "01_workout"
+            f = ROOT / "docs" / "lessons" / f"{name}.json"
+            return self._json(json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"error": "없음"})
+        if u.path == "/lesson/state":
+            with lock:
+                return self._json(state["lesson"])
         if u.path in ("/", "/index.html"):
             b = (STATIC / "index.html").read_bytes()
             self.send_response(200)
@@ -367,6 +382,11 @@ class H(BaseHTTPRequestHandler):
             if q:
                 add_event("QUESTION_DELIVERED", {"id": q["id"]})
             self._json({"question": q})
+        elif u.path == "/lesson/state":
+            with lock:
+                state["lesson"].update(b)
+            add_event("LESSON", b)
+            self._json({"ok": True})
         elif u.path == "/pause":
             set_mode("paused", b.get("reason", "사용자"))
             self._json({"ok": True})

@@ -22,13 +22,14 @@
   python harness/ctx.py need "요구사항(기능)"                                     ← 키워드 노드 맵에 요구사항 줄 하나
   python harness/ctx.py key  "키워드" --need "요구사항" --means "한 줄 뜻" --say "Claude 에게 이렇게 말하세요" [--part events|memory|screen|video|files|browserstore] [--next]
                                    ← 그 요구사항을 맡는 기술 키워드 노드 하나(--part 를 주면 실측값이 노드에 붙는다, --next 는 다음 차시 예고)
+  python harness/ctx.py listen      ← 수업 중 학생 질문을 기다림(최대 100초). 질문이 오면 출력, 수업이 끝났으면 「수업 끝」
   python harness/ctx.py show
 """
 import json, os, sys, pathlib, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN = pathlib.Path(os.environ.get("CS_HARNESS_RUN") or ROOT / ".harness")
-KINDS = ("need", "key", "map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
+KINDS = ("listen", "need", "key", "map", "ask", "wait", "service", "concept", "goal", "feature", "success", "limit", "problem", "option", "decide", "experiment", "verify", "show")
 
 
 def studio_port():
@@ -68,6 +69,24 @@ def main():
     if not args or args[0] not in KINDS:
         sys.exit(__doc__)
     kind = args.pop(0)
+    if kind == "listen":
+        import time
+        base = f"http://127.0.0.1:{studio_port()}"
+        t0 = time.time()
+        while time.time() - t0 < 100:
+            st = json.loads(urllib.request.urlopen(base + "/lesson/state", timeout=3).read().decode("utf-8"))
+            q = json.loads(urllib.request.urlopen(urllib.request.Request(base + "/question/take", data=b"{}", headers={"Content-Type": "application/json"}), timeout=3).read().decode("utf-8")).get("question")
+            if q:
+                print(f"[학생 질문 {q['id']}] {q['text']}")
+                print(f"(지금 장면: {st.get('name', '')} — {st.get('question', '')})")
+                print("실제 파일·측정값을 확인해 say.py 로 두 문장 이내, 전문 용어로 답하세요. 답한 뒤 다시 listen.")
+                return
+            if st.get("done"):
+                print("수업 끝")
+                return
+            time.sleep(1)
+        print("질문 없음. 다시 listen 하세요.")
+        return
     if kind in ("ask", "wait"):
         base = f"http://127.0.0.1:{studio_port()}"
         if kind == "wait":

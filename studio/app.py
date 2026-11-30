@@ -104,7 +104,7 @@ class Api:
 
 def reload_on_change(win):
     """Studio 화면 파일이 바뀌면 창을 새로 고친다(녹화·수업 중에도 고친 화면이 바로 반영되게)."""
-    f = HERE / "static" / "index.html"
+    f = HERE / "static" / ("lesson.html" if os.environ.get("CS_LESSON") else "index.html")
     last = f.stat().st_mtime
     while True:
         time.sleep(1.5)
@@ -150,7 +150,8 @@ def main():
             time.sleep(0.1)
         if not port:
             sys.exit("Studio 서버가 켜지지 않았습니다.")
-        win = webview.create_window(TITLE, f"http://127.0.0.1:{port}/", js_api=Api(),
+        page = "lesson.html" if os.environ.get("CS_LESSON") else ""      # 수업 모드: 강의가 메인인 화면
+        win = webview.create_window(TITLE, f"http://127.0.0.1:{port}/{page}", js_api=Api(),
                                     width=a.w, height=a.h, x=a.x, y=a.y, min_size=(900, 600))
         import threading
         threading.Thread(target=front_watcher, args=(port,), daemon=True).start()
