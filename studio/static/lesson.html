@@ -46,7 +46,7 @@ header .tt{font-size:17px;font-weight:900}
 .it.order{background:#1a2236;border:2px solid var(--ac)}
 .chip{display:block;width:100%;text-align:left;background:var(--pn);border:1px dashed var(--ac);color:var(--tx);border-radius:12px;padding:8px 12px;margin:4px 0;font-size:16px}
 .chip::before{content:"예시 ";color:var(--ac);font-weight:800;font-size:13px}
-.chip.kw{border-style:solid;border-color:var(--wa)}.chip.kw::before{content:"키워드로 ";color:var(--wa)}
+.chip.kw{border-style:solid;border-color:var(--wa)}.chip.kw::before{content:"Claude 제안 ";color:var(--wa)}
 .it.me{align-self:flex-end;max-width:92%;background:var(--wa);color:#14171f;font-weight:800}.it.me small{display:block;font-weight:600;opacity:.7;font-size:13px}
 .it.build{display:flex;align-items:center;gap:14px}
 .it.build .tm{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ac);min-width:84px}
@@ -191,9 +191,8 @@ function drawKeys(){const needs=[...new Set(KEYS.map(k=>k.need))];$('krows').inn
 document.addEventListener('click',e=>{if(!e.target.closest('.kc'))$('kpop').classList.remove('open')});
 const tags=ks=>ks.length?`<div class="tags">${ks.map(k=>`<span>${esc(k.term)}</span>`).join('')}</div>`:'';
 /* ---- 수업: 순환을 바퀴마다 ---- */
-async function run(){L=await j('/lesson');$('title').textContent=L.title;$('aim').innerHTML='오늘의 목표 · <b>'+esc(L.aim)+'</b>';phase(-1);
-  $('sname').textContent='시작';$('sq').textContent='오늘 계속 돌릴 순서';
-  item('core keep','문제 → 시키기 → 만들기 → 써 보기 → 판단');for(const t of L.intro)await say(t);
+async function run(){L=await j('/lesson');$('title').textContent=L.title;phase(-1);
+  $('sname').textContent='1차시';$('sq').textContent=L.title.replace(/^1차시 · /,'');for(const t of L.intro||[])await say(t);
   await goBtn('시작 ▶');
   const solved=[];let built=false;
   for(const r of L.rounds){if(!r.options.some(o=>!solved.includes(o.problem)))continue;
@@ -202,30 +201,29 @@ async function run(){L=await j('/lesson');$('title').textContent=L.title;$('aim'
     post('/context',{kind:'goal',text:o.problem});post('/lesson/state',{round:ROUND,problem:o.problem});
     const h={problem:o.problem,orders:[]};HIST.push(h);let hints=o.hint||[],kw=false;
     for(let att=0;att<4;att++){
-      phase(1);talk(att?'원인을 알았으니, 이번엔 그 단어를 넣어서 시켜 보세요.':'Claude 에게 한 줄로 시켜 보세요. 예시를 눌러도 되고, 직접 써도 됩니다.');
+      phase(1);
       const t=await order(hints,kw);item('me keep',`${esc(t)}<small>내가 Claude 에게 시킨 말</small>`);
       post('/context',{kind:'feature',text:t});PEND.length=0;
       post('/lesson/send',{kind:'지시',round:ROUND,problem:o.problem,text:t});
-      phase(2);if(!built)talk('Claude 가 만드는 중입니다. 코드는 Claude 몫이고, 우리는 결과를 봅니다.');
+      phase(2);
       const w=await waitWork('Claude 가 만드는 중','BUILT');built=true;await openApp();
       phase(3);talk(o.try);const jd=await tryIt(o);
       h.orders.push({text:t,secs:w.secs,ok:jd.ok});
       if(jd.ok){const ks=revealKeys();item('ok keep',`해결 · ${esc(o.problem)}${ks.length?`<div class="lab" style="margin-top:6px">이번에 브라우저에서 쓰인 기술</div>`:''}${tags(ks)}`);
         post('/context',{kind:'verify',result:'pass',text:`학습자 판단: 해결 — ${o.problem}`});solved.push(o.problem);
-        await say(ks.length?'됐네요. 쓰인 기술을 키워드 맵에 남겼어요. 비슷한 걸 시킬 때 이 단어를 쓰면 됩니다.':'됐네요.');break}
+        await sleep(2500);break}
       const why=await whatsWrong(o);chat(why,true);post('/context',{kind:'verify',result:'fail',text:`학습자 판단: 아직 — ${why}`});
-      talk('어디서 막혔는지 Claude 가 실제 파일과 측정값으로 찾습니다.');
+      
       post('/lesson/send',{kind:'판단',round:ROUND,problem:o.problem,order:t,text:why,seen:jd.seen});
       const d=await waitWork('Claude 가 원인을 찾는 중','DIAG');d.el.remove();const ks=revealKeys();
       item('cause keep',`<div class="lab">원인${d.e.data.part&&PART[d.e.data.part]?` · ${esc(PART[d.e.data.part])}`:''}</div>${esc(d.e.data.text)}${tags(ks)}`);
-      await say('원인을 브라우저 구성 요소로 알면, 시키는 말이 달라집니다.');
+      await sleep(3000);
       hints=d.e.data.say?[d.e.data.say]:[];kw=true}
     await goBtn('다음 ▶')}
   /* 정리 */
-  ROUND=0;phase(-1);$('flow').innerHTML='';$('sname').textContent='정리';$('sq').textContent='오늘 돌린 순환';
+  ROUND=0;phase(-1);$('flow').innerHTML='';$('sname').textContent='정리';$('sq').textContent='오늘 한 것';
   item('hist keep',HIST.map(h=>`<div class="r"><div class="p">${esc(h.problem)}</div>${h.orders.map(x=>`<div class="o ${x.ok?'y':'n'}">${x.ok?'✓':'✗'} 「${esc(x.text)}」<small>만드는 데 ${mmss(x.secs)}</small></div>`).join('')}</div>`).join(''));
-  await say(L.end.say);item('core keep',esc(L.end.core));await say(L.end.core);
-  const nx=L.end.next;KEYS.push({...nx,next:true,fresh:true});drawKeys();post('/context',{kind:'key',text:nx.term,need:nx.need,means:nx.means,say:nx.say,next:true});
+    const nx=L.end.next;KEYS.push({...nx,next:true,fresh:true});drawKeys();post('/context',{kind:'key',text:nx.term,need:nx.need,means:nx.means,say:nx.say,next:true});
   await say(`다음 시간: ${nx.need}. 그때는 「${nx.term}」이 필요해집니다.`);
   post('/lesson/state',{done:true})}
 /* ---- 시작 ---- */
