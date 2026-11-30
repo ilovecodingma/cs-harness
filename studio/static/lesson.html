@@ -237,7 +237,7 @@ function onEv(e){EV.push(e);if(EV.length>8000)EV.splice(0,2000);const d=e.data||
   if(e.type==='USER_INPUT'&&!d.handled){lastClickAt=Date.now();noListener(e)}
   if(e.type==='DOM_EVENT'&&d.by==='사용자'&&!isMedia(e)){lastClickAt=Date.now();clickFlow(e)}
   if(e.type==='DOM_EVENT'&&d.event==='timeupdate')videoFlow(e);
-  if(e.type==='PAGE_LOAD'&&autoLoad&&!loadShown&&!beforeReload)loadView(e);
+  if(e.type==='PAGE_LOAD'&&autoLoad&&!loadShown&&!beforeReload&&!BUILD)loadView(e);
   if(e.type==='PAGE_LOAD'&&beforeReload){msg('sys','새로고침 · 학습자 조작');reloadView(e)}
   if(e.type==='LESSON'&&d.done)setTimeout(roadmap,1500)}
 /* ---------- 시작 ---------- */
