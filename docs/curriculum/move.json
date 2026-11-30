@@ -640,6 +640,161 @@
       "name": "서버 필요성",
       "means": "다중 기기·다중 사용자 데이터 공유를 위한 공용 저장소의 필요성",
       "evidence": "concept"
+    },
+    "api": {
+      "name": "API",
+      "means": "프로그램 간 요청·응답 규약",
+      "evidence": "impl"
+    },
+    "rest": {
+      "name": "REST",
+      "means": "자원 단위 URL 과 HTTP 메서드로 설계하는 API 방식",
+      "evidence": "impl"
+    },
+    "sql": {
+      "name": "SQL",
+      "means": "관계형 데이터베이스 질의 언어",
+      "evidence": "impl"
+    },
+    "crud": {
+      "name": "CRUD",
+      "means": "생성·조회·수정·삭제 연산",
+      "evidence": "impl"
+    },
+    "schema": {
+      "name": "Schema",
+      "means": "테이블·필드 구조 정의",
+      "evidence": "impl"
+    },
+    "authn": {
+      "name": "인증",
+      "means": "사용자 신원 확인(Authentication)",
+      "evidence": "impl"
+    },
+    "authz": {
+      "name": "인가",
+      "means": "자원 접근 권한 판정(Authorization)",
+      "evidence": "impl"
+    },
+    "token": {
+      "name": "Token",
+      "means": "인증 상태를 담아 요청마다 전달하는 값",
+      "evidence": "impl"
+    },
+    "relation": {
+      "name": "데이터 관계",
+      "means": "테이블 간 참조 관계",
+      "evidence": "impl"
+    },
+    "access": {
+      "name": "접근 제어",
+      "means": "사용자별 조회·수정 권한 규칙",
+      "evidence": "impl"
+    },
+    "cloud": {
+      "name": "Cloud",
+      "means": "원격 데이터센터의 서버 자원",
+      "evidence": "impl"
+    },
+    "dns": {
+      "name": "DNS",
+      "means": "도메인 이름을 IP 주소로 변환하는 체계",
+      "evidence": "impl"
+    },
+    "https": {
+      "name": "HTTPS",
+      "means": "TLS 로 암호화한 HTTP",
+      "evidence": "impl"
+    },
+    "flutter": {
+      "name": "Flutter",
+      "means": "크로스플랫폼 모바일 앱 프레임워크",
+      "evidence": "impl"
+    },
+    "sdk": {
+      "name": "SDK",
+      "means": "플랫폼 개발 도구 모음",
+      "evidence": "impl"
+    },
+    "app_state": {
+      "name": "앱 상태 관리",
+      "means": "모바일 앱 화면 간 상태 공유 구조",
+      "evidence": "impl"
+    },
+    "permission": {
+      "name": "Permission",
+      "means": "카메라 등 기기 자원 사용 권한",
+      "evidence": "impl"
+    },
+    "frame": {
+      "name": "Frame",
+      "means": "영상을 구성하는 단일 이미지",
+      "evidence": "impl"
+    },
+    "api_reuse": {
+      "name": "API 재사용",
+      "means": "웹·앱이 동일 서버 API 사용",
+      "evidence": "impl"
+    },
+    "client_server": {
+      "name": "Client-Server",
+      "means": "클라이언트 요청과 서버 응답으로 나뉜 구조",
+      "evidence": "impl"
+    },
+    "pose": {
+      "name": "포즈 추정",
+      "means": "영상에서 사람 관절 위치를 추정하는 모델",
+      "evidence": "impl"
+    },
+    "inference": {
+      "name": "모델 추론",
+      "means": "학습된 모델로 입력에 대한 출력 계산",
+      "evidence": "impl"
+    },
+    "coords": {
+      "name": "관절 좌표",
+      "means": "프레임별 관절의 x·y 위치",
+      "evidence": "impl"
+    },
+    "preprocess": {
+      "name": "전처리",
+      "means": "모델 입력 형식으로 데이터 변환",
+      "evidence": "impl"
+    },
+    "normalize": {
+      "name": "정규화",
+      "means": "체형·위치 차이를 제거하는 좌표 변환",
+      "evidence": "impl"
+    },
+    "angle": {
+      "name": "관절 각도",
+      "means": "세 관절로 계산한 각도",
+      "evidence": "impl"
+    },
+    "similarity": {
+      "name": "유사도",
+      "means": "두 동작의 일치 정도 수치",
+      "evidence": "impl"
+    },
+    "evaluation": {
+      "name": "평가",
+      "means": "점수 산출 기준과 검증",
+      "evidence": "impl"
+    },
+    "llm_api": {
+      "name": "LLM API",
+      "means": "대규모 언어 모델 호출 API",
+      "evidence": "impl"
+    },
+    "prompt": {
+      "name": "프롬프트",
+      "means": "모델에 전달하는 지시 입력",
+      "evidence": "impl"
+    },
+    "ondevice": {
+      "name": "온디바이스 추론",
+      "means": "서버 없이 기기에서 모델 실행",
+      "evidence": "impl"
     }
   },
   "common_skills": [

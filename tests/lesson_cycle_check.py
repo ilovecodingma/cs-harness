@@ -116,10 +116,10 @@ def main():
                         log("구현 완료:", pg.locator(".m.sys:has-text('구현 완료')").last.inner_text()[:140])
                         time.sleep(4)
                         return True
-                    if cnt("#choice.on .opt"):
-                        time.sleep(3)
-                        shot("디자인_선택지")
-                        pg.locator("#choice .opt").first.click()
+                    if cnt("#choice.on .opt") or cnt("#viz.on .opt"):
+                        time.sleep(4)
+                        shot("선택지")
+                        pg.locator("#choice.on .opt, #viz.on .opt").first.click()
                         log("선택: 첫 번째 안")
                         time.sleep(3)
                     last_cls = pg.locator("#msgs > .m").last.get_attribute("class") if cnt("#msgs > .m") else ""
@@ -137,7 +137,10 @@ def main():
             wait_teacher(0, 240)
             shot("인사")
             say("퇴근하고 집에서 영상 보면서 따라 할 수 있는 운동 서비스를 만들고 싶어")
-            wait_build("영상 목록이랑 골라서 바로 재생하는 것부터 해 줘")
+            for _ in range(4):                      # 디자인 선택 단계도 built 로 알릴 수 있으므로 실제 앱이 뜰 때까지
+                wait_build("영상 목록이랑 골라서 바로 재생하는 것부터 해 줘")
+                if app().locator("text=런지").count():
+                    break
             shot("첫_구현")
             app().locator("text=런지").first.click(timeout=30000)
             time.sleep(4)
