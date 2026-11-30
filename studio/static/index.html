@@ -168,6 +168,10 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 .hist{padding:8px 0;border-bottom:1px solid var(--line)}.hist.q{color:var(--wa)}.hist small{color:var(--mu);margin-right:8px}
 .sel{outline:2px solid var(--wa)!important;outline-offset:1px}
 @media (max-width:1100px){#stage{grid-template-columns:1fr;grid-auto-rows:minmax(300px,1fr);overflow:auto}#gutter{display:none}#claude{grid-template-columns:1fr}#ptitle{font-size:20px}#pdetail.open{grid-template-columns:1fr 1fr}}
+#casks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#casks:empty{display:none}
+#casks button{font-size:16px;padding:6px 14px;border-radius:999px;border:2px solid var(--wa);color:var(--wa);background:transparent}
+#casks button::before{content:"🙋 "}#casks button:hover{background:rgba(229,184,75,.12)}
+#csay{font-size:19px!important}
 /* 한 걸음씩: 사람이 '다음' 을 눌러야 진행 */
 #gate{display:none;position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:25;background:#141925;border:3px solid var(--ac);border-radius:18px;padding:14px 16px 14px 24px;box-shadow:0 14px 50px rgba(0,0,0,.55);align-items:center;gap:22px;max-width:92vw}
 #gate.open{display:flex;animation:fade .3s ease}
@@ -240,9 +244,9 @@ pre.code{margin:0;font:14px/1.65 Consolas,"D2Coding",monospace;counter-reset:ln}
 </div>
 
 <div id="claude">
-  <div><div id="ctitle">💬 <b style="color:var(--tx)">Claude</b> <button id="histBtn" style="padding:0 8px;font-size:12px">이전 설명</button></div><div id="csay" class="mu"></div></div>
+  <div><div id="ctitle">💬 <b style="color:var(--tx)">Claude</b> <button id="histBtn" style="padding:0 8px;font-size:12px">이전 설명</button></div><div id="csay" class="mu"></div><div id="casks"></div></div>
   <div id="ask"><div id="selchip">궁금하면 물어보세요</div>
-    <div id="qrow"><textarea id="qtext" placeholder="질문 (Ctrl+Enter)"></textarea><button id="qsend">질문</button></div></div>
+    <div id="qrow"><textarea id="qtext" placeholder="궁금한 걸 쓰고 Enter"></textarea><button id="qsend">질문</button></div></div>
 </div>
 
 <div id="gate"><div><div class="gk">Claude 가 다음에 할 일</div><div class="gw" id="gw"></div></div><button id="ggo">다음 ▶</button></div>
@@ -288,7 +292,7 @@ const pause=r=>post('/pause',{reason:r||'화면에서 일시정지'}),resume=()=
 $('bp').onclick=()=>pause();$('br').onclick=resume;$('bn').onclick=()=>{skip=true;if(typeof goGate==='function')goGate()};
 $('sp').oninput=e=>{$('spv').textContent=e.target.value;S.speed=+e.target.value;post('/speed',{speed:+e.target.value})};
 document.addEventListener('keydown',e=>{
-  if(['INPUT','TEXTAREA'].includes(e.target.tagName)){if(e.target.id==='qtext'&&e.key==='Enter'&&e.ctrlKey){e.preventDefault();ask()}return}
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName)){if(e.target.id==='qtext'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}return}
   if(e.code==='Space'){e.preventDefault();S.mode==='running'?pause('Space 키'):resume()}
   else if(e.code==='ArrowRight'||(e.key==='Enter'&&GATE)){skip=true;goGate()}
   else if(e.key==='Escape')closeDrawer();
@@ -686,7 +690,7 @@ function onLog(e){const d=e.data||{};const r=rowText(e);if(r&&e.type!=='CALL'&&e
 
 /* ===== Claude ===== */
 let nh=0;
-function say(text,q,ts){$('csay').textContent=(q?'🙋 질문: ':'')+text;$('csay').className=q?'q fade':'fade';
+function say(text,q,ts,asks){$('casks').innerHTML=(asks||[]).map(a=>`<button>${esc(a)}</button>`).join('');$('casks').querySelectorAll('button').forEach(b=>b.onclick=async()=>{await post('/ask',{text:b.textContent,selected:SEL});$('casks').innerHTML='';refresh()});$('csay').textContent=(q?'🙋 질문: ':'')+text;$('csay').className=q?'q fade':'fade';
   if(nh===0)$('histb').innerHTML='';$('histb').insertAdjacentHTML('beforeend',`<div class="hist ${q?'q':''}"><small>${new Date((ts||Date.now()/1000)*1000).toLocaleTimeString()}</small>${q?'🙋 ':''}${esc(text)}</div>`);$('cnt-h').textContent=++nh}
 $('histBtn').onclick=()=>openDrawer('hist');
 
@@ -714,7 +718,7 @@ function on(e){const d=e.data||{};
   if(e.type==='PAGE_LOAD'&&!e.backlog){const sig=(d.files||[]).join('|');if(sig!==PAGESIG){PAGESIG=sig;enqueue({kind:'page',e})}}
   if(e.type==='VALIDATE'&&d.path){delete FILEC[d.path];if(WEBAPP&&/\.(html|css|js)$/.test(d.path)){clearTimeout(reloadT);reloadT=setTimeout(()=>{try{$('app').contentWindow.location.reload()}catch(_){$('app').src=$('app').src}},350)}}
   if(e.type==='PRESENT'&&!(e.backlog&&e.acked))enqueue({kind:'present',e});
-  if(e.type==='EXPLAIN')say(d.text,false,e.ts);
+  if(e.type==='EXPLAIN')say(d.text,false,e.ts,e.backlog?[]:d.asks);
   if(e.type==='CHOICE'&&!e.backlog)openChoice(d);
   if(e.type==='GATE'&&!e.backlog)openGate(d);
   if(e.type==='GATE_GO')closeGate();

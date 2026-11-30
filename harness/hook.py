@@ -103,6 +103,17 @@ def pre(p):
         if not in_ws(t):
             call("/event", {"type": "BLOCKED", "status": "error", "data": {"tool": tool, "path": str(t), "why": "실습 작업 공간(workspace) 밖"}})
             deny(f"실습 작업 공간(workspace/) 밖의 파일입니다: {t}")
+    # 단계마다 확인: 새 목적·새 기능으로 넘어갈 때만 사람이 「다음 ▶」을 눌러야 시작한다(그 안의 작업은 이어서 진행)
+    m_ = re.search(r"ctx\.py\s+(goal|feature)\s+[\"']?([^\"']{0,60})", inp.get("command", "")) if tool in SHELL_TOOLS else None
+    if m_:
+        g = call("/gate", {"tool": tool, "what": ("다음 목적으로: " if m_.group(1) == "goal" else "다음 기능으로: ") + m_.group(2)})
+        waited = 0.0
+        while not g.get("open") and waited < MAX_WAIT:
+            time.sleep(0.4)
+            waited += 0.4
+            g = call(f"/gate?id={g['id']}")
+        if not g.get("open"):
+            deny("사람이 '다음' 을 누르지 않아 다음 단계로 넘어가지 않았습니다.")
     if tool in SHELL_TOOLS and is_say(inp.get("command", "")):
         return
     ch = call("/choice")
@@ -155,19 +166,6 @@ def pre(p):
     if st["mode"] not in ("running", "tutoring"):
         deny("일시정지가 풀리지 않아 작업을 시작하지 못했습니다.")
     explore = st["mode"] == "tutoring"
-    # 한 걸음씩: 파일 쓰기·서비스 띄우기·실제로 눌러 보기는 사람이 '다음' 을 눌러야 시작한다
-    cmd_ = inp.get("command", "") if tool in SHELL_TOOLS else ""
-    if tool in FILE_TOOLS or re.search(r"harness[/\\](run|poke)\.py", cmd_):
-        what = (f"{'예시 그림' if mock else '파일'} {'만들기' if tool == 'Write' and not target_path(inp).exists() else '고치기'}: {target_path(inp).name}"
-                if tool in FILE_TOOLS else ("실제로 눌러 보기" if "poke.py" in cmd_ else "서비스 띄우기") + f": {inp.get('description') or cmd_[:80]}")
-        g = call("/gate", {"tool": tool, "what": what})
-        waited = 0.0
-        while not g.get("open") and waited < MAX_WAIT:
-            time.sleep(0.4)
-            waited += 0.4
-            g = call(f"/gate?id={g['id']}")
-        if not g.get("open"):
-            deny("사람이 '다음' 을 누르지 않아 시작하지 않았습니다.")
     # 이벤트 종류 결정(실제 상태를 보고 정한다)
     data = {"tool": tool}
     show = {"tool": tool}
